@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="md3_card_margin">6dp</dimen>
+    <dimen name="md3_card_padding">8dp</dimen>
+    <dimen name="md3_card_radius">16dp</dimen>
+    <dimen name="md3_card_gap">4dp</dimen>
+    <dimen name="md3_card_ext">5dp</dimen>
+    <dimen name="md3_card_stroke">1dp</dimen>
+</resources>

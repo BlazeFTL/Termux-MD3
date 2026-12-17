@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="md3_history_title">Command history</string>
+    <string name="md3_history_search_hint">Search commands</string>
+    <string name="md3_history_clear">Clear</string>
+    <string name="md3_history_empty">No commands yet. History fills up as you run commands.</string>
+    <string name="md3_copy">Copy</string>
+    <string name="md3_edit_command">Edit</string>
+    <string name="md3_run_command">Run</string>
+    <string name="md3_copied">Copied</string>
+    <string name="md3_output_copied">Last output copied</string>
+    <string name="md3_no_output">No output to copy yet</string>
+    <string name="md3_command_running">A command is still running</string>
+    <string name="md3_setup_title">Set up Termux MD3</string>
+    <string name="md3_setup_subtitle">Allow what the terminal needs so everything works out of the box. You can skip any of these.</string>
+    <string name="md3_setup_storage">Files and storage</string>
+    <string name="md3_setup_storage_desc">Access shared storage (~/storage) for downloads, photos and projects.</string>
+    <string name="md3_setup_notifications">Notifications</string>
+    <string name="md3_setup_notifications_desc">Show the session notification and keep long tasks visible.</string>
+    <string name="md3_setup_battery">Run in background</string>
+    <string name="md3_setup_battery_desc">Exempt from battery optimization so sessions are not killed.</string>
+    <string name="md3_setup_overlay">Display over other apps</string>
+    <string name="md3_setup_overlay_desc">Needed by plugins that open windows from the background.</string>
+    <string name="md3_setup_allow">Allow</string>
+    <string name="md3_setup_allowed">Allowed</string>
+    <string name="md3_setup_done">Done</string>
+</resources>

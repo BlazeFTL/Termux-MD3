@@ -1,0 +1,132 @@
+name: Build Termux MD3
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub release"
+        type: boolean
+        default: false
+      bump_version:
+        description: "Bump version first (1.0.9 -> 1.1.0)"
+        type: boolean
+        default: false
+      optimize:
+        description: "Smaller APK: R8, resource shrink, lossless PNG crush"
+        type: boolean
+        default: true
+      abi:
+        description: "Target ABI (one ABI = ~4x smaller than universal)"
+        type: choice
+        options: [arm64-v8a, armeabi-v7a, x86_64, x86, universal]
+        default: arm64-v8a
+      package_id:
+        description: "Application id (custom id needs a bootstrap built for that prefix)"
+        type: choice
+        options: [com.termux, com.blazeftl.termuxmd3]
+        default: com.termux
+
+permissions:
+  contents: write
+
+concurrency:
+  group: termux-md3-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MD3_ABI: ${{ inputs.abi || 'arm64-v8a' }}
+      MD3_OPTIMIZE: ${{ (inputs.optimize == false) && '0' || '1' }}
+      MD3_APP_ID: ${{ inputs.package_id || 'com.termux' }}
+      TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: "0"
+      TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: "0"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        id: ver
+        run: python3 tools/version.py "${{ inputs.bump_version }}"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK and NDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          NDK=$(grep -E '^ndkVersion' gradle.properties | cut -d= -f2 | tr -d ' ')
+          SDK=$(grep -E '^compileSdkVersion' gradle.properties | cut -d= -f2 | tr -d ' ')
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "ndk;$NDK" "platforms;android-$SDK" > /dev/null
+
+      - name: Apply patches
+        env:
+          MD3_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          MD3_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: python3 patches/patch.py
+
+      - name: Crush PNGs (lossless)
+        if: env.MD3_OPTIMIZE == '1'
+        run: |
+          sudo apt-get install -y optipng > /dev/null
+          find app termux-shared terminal-view terminal-emulator -path '*/res/*' -name '*.png' -print0 | xargs -0 -r optipng -o3 -quiet -strip all || true
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build APK
+        env:
+          MD3_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          MD3_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Locate and verify APK
+        id: apk
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          CERT=$("$APKSIGNER" verify --verbose --print-certs "$APK" | tee /dev/stderr | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "cert=$CERT" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.apk.outputs.path }}
+          archive: false
+
+      - name: Commit version bump
+        id: commit
+        if: inputs.bump_version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.txt
+          git commit -m "chore: bump version to ${{ steps.ver.outputs.name }} [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Changelog
+        if: inputs.release
+        run: |
+          python3 tools/changelog.py --version "${{ steps.ver.outputs.name }}" --repo "${{ github.repository }}" \
+            --abi "$MD3_ABI" --app-id "$MD3_APP_ID" --optimized "$MD3_OPTIMIZE" \
+            --apk "${{ steps.apk.outputs.path }}" --cert "${{ steps.apk.outputs.cert }}" > release_notes.md
+          cat release_notes.md
+
+      - name: Release
+        if: inputs.release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: Termux MD3 v${{ steps.ver.outputs.name }}
+          body_path: release_notes.md
+          files: ${{ steps.apk.outputs.path }}
+          target_commitish: ${{ steps.commit.outputs.sha || github.sha }}
+          make_latest: true
