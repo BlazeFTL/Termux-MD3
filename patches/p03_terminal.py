@@ -379,7 +379,7 @@ def run():
 
     # ---- TerminalView: horizontal padding ----
     v = VIEW + "TerminalView.java"
-    sub(v, "canvas.drawColor(0XFF000000);", "canvas.drawColor(0xFFFCF8FF);")
+    sub(v, "canvas.drawColor(0XFF000000);", "canvas.drawColor(0xFFF8F5F2);")
     sub(v, "int newColumns = Math.max(4, (int) (viewWidth / mRenderer.mFontWidth));",
         "int newColumns = Math.max(4, (int) ((viewWidth - TerminalRenderer.sPadLeft - TerminalRenderer.sPadRight) / mRenderer.mFontWidth));")
     sub(v, "int column = (int) (event.getX() / mRenderer.mFontWidth);",

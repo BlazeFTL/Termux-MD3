@@ -27,6 +27,9 @@ public final class Md3ShellIntegration {
         try {
             File prefix = new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH);
             if (!prefix.isDirectory()) return;
+            // Only once the bootstrap is really installed: writing into a half-empty prefix would make
+            // Termux believe it is already set up and skip installing it.
+            if (!new File(prefix, "bin/login").exists() && !new File(prefix, "bin/bash").exists()) return;
             File etc = new File(prefix, "etc");
 
             String loader = join(

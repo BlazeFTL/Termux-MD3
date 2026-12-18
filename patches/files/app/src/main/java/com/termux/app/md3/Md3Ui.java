@@ -1,14 +1,21 @@
 package com.termux.app.md3;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.view.DisplayCutoutCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.termux.R;
 import com.termux.view.TerminalRenderer;
 
-/** Applies the MD3 card style and terminal padding to the (static) renderer configuration. */
+/** Applies the MD3 card style, terminal padding and display cutout handling. */
 public final class Md3Ui {
 
     private Md3Ui() {
@@ -30,5 +37,32 @@ public final class Md3Ui {
         TerminalRenderer.sOutFill = ContextCompat.getColor(context, R.color.md3_surface_lowest);
         TerminalRenderer.sOutStroke = ContextCompat.getColor(context, R.color.md3_outline_variant);
         TerminalRenderer.sErrStroke = ContextCompat.getColor(context, R.color.md3_error);
+
+        // Draw behind the camera cutout (page colour fills it); content is padded away from it in applyCutout().
+        if (context instanceof Activity && Build.VERSION.SDK_INT >= 28) {
+            Activity a = (Activity) context;
+            WindowManager.LayoutParams lp = a.getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            a.getWindow().setAttributes(lp);
+        }
+    }
+
+    /**
+     * Called from the root view's insets listener after the default fitsSystemWindows padding is applied.
+     * Pads the content so text never sits under a notch / punch-hole (portrait, landscape, fullscreen).
+     */
+    public static void applyCutout(View root, WindowInsets insets) {
+        View content = root.findViewById(R.id.activity_termux_root_relative_layout);
+        if (content == null) return;
+        int l = 0;
+        int t = 0;
+        int r = 0;
+        DisplayCutoutCompat cutout = WindowInsetsCompat.toWindowInsetsCompat(insets).getDisplayCutout();
+        if (cutout != null) {
+            l = Math.max(0, cutout.getSafeInsetLeft() - root.getPaddingLeft());
+            t = Math.max(0, cutout.getSafeInsetTop() - root.getPaddingTop());
+            r = Math.max(0, cutout.getSafeInsetRight() - root.getPaddingRight());
+        }
+        content.setPadding(l, t, r, 0);
     }
 }

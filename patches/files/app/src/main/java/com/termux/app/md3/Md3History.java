@@ -77,6 +77,10 @@ public final class Md3History {
         }
     }
 
+    public static synchronized String last() {
+        return sItems.isEmpty() ? null : sItems.get(sItems.size() - 1);
+    }
+
     private static synchronized ArrayList<String> snapshotNewestFirst() {
         ArrayList<String> out = new ArrayList<>(sItems.size());
         for (int i = sItems.size() - 1; i >= 0; i--) out.add(sItems.get(i));

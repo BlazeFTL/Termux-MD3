@@ -10,6 +10,9 @@
     <string name="md3_copied">Copied</string>
     <string name="md3_output_copied">Last output copied</string>
     <string name="md3_no_output">No output to copy yet</string>
+    <string name="md3_no_command">No previous command yet</string>
+    <string name="md3_sessions_title">Sessions</string>
+    <string name="md3_command_hint">Type a command</string>
     <string name="md3_command_running">A command is still running</string>
     <string name="md3_setup_title">Set up Termux MD3</string>
     <string name="md3_setup_subtitle">Allow what the terminal needs so everything works out of the box. You can skip any of these.</string>

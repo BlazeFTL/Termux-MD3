@@ -33,7 +33,7 @@ ITEMS = """
         <item name="android:windowBackground">@color/md3_surface</item>
         <item name="android:textColorPrimary">@color/md3_on_surface</item>
         <item name="android:statusBarColor">@color/md3_surface</item>
-        <item name="android:navigationBarColor">@color/md3_surface_container</item>
+        <item name="android:navigationBarColor">@color/md3_surface</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="termuxActivityDrawerBackground">@color/md3_surface_container_low</item>
@@ -41,7 +41,7 @@ ITEMS = """
         <item name="buttonBarButtonStyle">@style/TermuxActivity.Drawer.ButtonBarStyle.Light</item>
         <item name="extraKeysButtonTextColor">@color/md3_on_surface</item>
         <item name="extraKeysButtonActiveTextColor">@color/md3_primary</item>
-        <item name="extraKeysButtonBackgroundColor">@color/md3_surface_container_highest</item>
+        <item name="extraKeysButtonBackgroundColor">@color/md3_surface_lowest</item>
         <item name="extraKeysButtonActiveBackgroundColor">@color/md3_primary_container</item>"""
 
 ACTIVITY_ITEMS = """
@@ -120,23 +120,24 @@ def run():
     cs = "terminal-emulator/src/main/java/com/termux/terminal/TerminalColorScheme.java"
     for old, new in PALETTE:
         sub(cs, old, new)
-    sub(cs, "0xffffffff, 0xff000000, 0xffffffff};", "0xff1b1b21, 0xfffcf8ff, 0xff4a47d0};")
+    sub(cs, "0xffffffff, 0xff000000, 0xffffffff};", "0xff231f1c, 0xfff8f5f2, 0xffd93d60};")
 
-    # extra keys: default layout (phone friendly), margin, toolbar height
+    # extra keys: phone-first layout. Row 1 = actions, row 2 = keys a phone keyboard lacks (swipe up on arrows: Home/End/PgUp/PgDn).
     pc = "termux-shared/src/main/java/com/termux/shared/termux/settings/properties/TermuxPropertyConstants.java"
     sub(pc, "DEFAULT_IVALUE_EXTRA_KEYS = \"[['ESC','/',{key: '-', popup: '|'},'HOME','UP','END','PGUP'], ['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]\"; // Double row",
-        "DEFAULT_IVALUE_EXTRA_KEYS = \"[['ESC','TAB','CTRL','ALT',{key: 'LEFT', popup: 'HOME'},{key: 'DOWN', popup: 'PGDN'},{key: 'UP', popup: 'PGUP'},{key: 'RIGHT', popup: 'END'}],"
-        "[{macro: 'CTRL c', display: '^C'},{key: '/', popup: '\\\\\\\\'},{key: '-', popup: '_'},{key: '|', popup: '&'},{key: '~', popup: '$'},{key: 'HISTORY', display: 'Hist'},{key: 'COPYOUT', display: 'Copy'},'PASTE']]\"; // MD3 two rows")
+        "DEFAULT_IVALUE_EXTRA_KEYS = \"[['HISTORY','COPYOUT','PASTE','CLEAR','RERUN','STOP','DRAWER'],\"\n"
+        "            + \"['TAB',{key: 'CTRL', display: 'Ctrl'},{key: 'ESC', display: 'Esc'},{key: 'LEFT', popup: 'HOME'},{key: 'UP', popup: 'PGUP'},{key: 'DOWN', popup: 'PGDN'},{key: 'RIGHT', popup: 'END'}]]\"; // MD3 two rows")
     sub(pc, "DEFAULT_IVALUE_TERMINAL_MARGIN_HORIZONTAL = 3;", "DEFAULT_IVALUE_TERMINAL_MARGIN_HORIZONTAL = 0;")
 
     ek = "termux-shared/src/main/java/com/termux/shared/termux/extrakeys/ExtraKeysView.java"
     sub(ek, "protected boolean mButtonTextAllCaps = true;", "protected boolean mButtonTextAllCaps = false;")
     sub(ek, "                button.setPadding(0, 0, 0, 0);\n",
         "                button.setPadding(0, 0, 0, 0);\n"
-        "                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);\n"
+        "                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);\n"
         "                button.setInsetTop(0);\n"
         "                button.setInsetBottom(0);\n"
-        "                md3SetKeyBg(button, mButtonBackgroundColor);\n")
+        "                md3SetKeyBg(button, mButtonBackgroundColor);\n"
+        "                md3ApplyIcon(button, buttonInfo.getKey());\n")
     sub(ek, "view.setBackgroundColor(mButtonActiveBackgroundColor);", "md3SetKeyBg(view, mButtonActiveBackgroundColor);", count=0)
     sub(ek, "view.setBackgroundColor(mButtonBackgroundColor);", "md3SetKeyBg(view, mButtonBackgroundColor);", count=0)
     sub(ek, "        button.setBackgroundColor(mButtonActiveBackgroundColor);", "        md3SetKeyBg(button, mButtonActiveBackgroundColor);")
@@ -145,24 +146,46 @@ def run():
         "                param.setMargins(md3m, md3m, md3m, md3m);")
     lib.insert_before(ek, "    /** Get the default map that can be used for {@link #mSpecialButtons}. */",
         "    private void md3SetKeyBg(View v, int color) {\n"
+        "        final float dp = getResources().getDisplayMetrics().density;\n"
+        "        final boolean active = color == mButtonActiveBackgroundColor && color != mButtonBackgroundColor;\n"
         "        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();\n"
         "        d.setColor(color);\n"
-        "        d.setCornerRadius(getResources().getDisplayMetrics().density * 14f);\n"
+        "        d.setCornerRadius(dp * 14f);\n"
+        "        d.setStroke(Math.round(dp), active ? 0xFFD93D60 : 0xFFE4DDD7);\n"
         "        v.setBackground(d);\n"
+        "    }\n\n"
+        "    /** Icon-only keys: arrows, Tab and the MD3 action keys. */\n"
+        "    private void md3ApplyIcon(MaterialButton button, String key) {\n"
+        "        int res;\n"
+        "        switch (key) {\n"
+        "            case \"UP\": res = R.drawable.ic_md3_key_up; break;\n"
+        "            case \"DOWN\": res = R.drawable.ic_md3_key_down; break;\n"
+        "            case \"LEFT\": res = R.drawable.ic_md3_key_left; break;\n"
+        "            case \"RIGHT\": res = R.drawable.ic_md3_key_right; break;\n"
+        "            case \"TAB\": res = R.drawable.ic_md3_key_tab; break;\n"
+        "            case \"PASTE\": res = R.drawable.ic_md3_key_paste; break;\n"
+        "            case \"COPYOUT\": res = R.drawable.ic_md3_key_copy; break;\n"
+        "            case \"HISTORY\": res = R.drawable.ic_md3_key_history; break;\n"
+        "            case \"STOP\": res = R.drawable.ic_md3_key_stop; break;\n"
+        "            case \"CLEAR\": res = R.drawable.ic_md3_key_clear; break;\n"
+        "            case \"RERUN\": res = R.drawable.ic_md3_key_rerun; break;\n"
+        "            case \"DRAWER\": res = R.drawable.ic_md3_key_menu; break;\n"
+        "            default: return;\n"
+        "        }\n"
+        "        button.setContentDescription(key);\n"
+        "        button.setText(\"\");\n"
+        "        button.setIconResource(res);\n"
+        "        button.setIconSize(Math.round(getResources().getDisplayMetrics().density * 22f));\n"
+        "        button.setIconPadding(0);\n"
+        "        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);\n"
+        "        button.setIconTint(android.content.res.ColorStateList.valueOf(\"STOP\".equals(key) ? 0xFFBA1A1A : mButtonTextColor));\n"
         "    }\n\n")
-
-    # toolbar row height and background
-    sub("app/src/main/res/layout/activity_termux.xml", "37.5dp", "46dp", count=0)
-    s = lib.read("app/src/main/res/layout/activity_termux.xml")
-    print("  layout background refs:", s.count("@color/black"))
-    lib.write("app/src/main/res/layout/activity_termux.xml",
-              s.replace("@color/black", "@color/md3_surface_container"))
 
     # scrollbar visible on light background
     lib.write("app/src/main/res/drawable/terminal_scroll_shape.xml",
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <solid android:color="#554A47D0" />\n'
+              '    <solid android:color="#55D93D60" />\n'
               '    <corners android:radius="2dp" />\n'
               '    <size android:width="4dp" />\n'
               '</shape>\n')

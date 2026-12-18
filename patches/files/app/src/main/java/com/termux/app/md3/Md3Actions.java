@@ -11,7 +11,7 @@ public final class Md3Actions {
     private Md3Actions() {
     }
 
-    /** Extra keys with these names are handled here: HISTORY, COPYOUT, SETUP. */
+    /** Extra keys with these names are handled here: HISTORY, COPYOUT, SETUP, STOP, CLEAR, RERUN. */
     public static boolean handleExtraKey(TermuxActivity activity, String key) {
         if ("HISTORY".equals(key)) {
             Md3History.show(activity);
@@ -25,7 +25,40 @@ public final class Md3Actions {
             Md3SetupSheet.show(activity);
             return true;
         }
+        if ("STOP".equals(key)) {
+            send(activity, "\u0003");
+            return true;
+        }
+        if ("CLEAR".equals(key)) {
+            send(activity, "\f");
+            return true;
+        }
+        if ("RERUN".equals(key)) {
+            rerunLast(activity);
+            return true;
+        }
         return false;
+    }
+
+    private static void send(TermuxActivity activity, String data) {
+        TerminalSession session = activity.getCurrentSession();
+        if (session != null) session.write(data);
+    }
+
+    public static void rerunLast(TermuxActivity activity) {
+        TerminalSession session = activity.getCurrentSession();
+        if (session == null || session.getEmulator() == null) return;
+        if (!session.getEmulator().areBlocksEnabled()) {
+            // No shell integration: use the shell's own history (Up, Enter).
+            session.write("\033[A\r");
+            return;
+        }
+        String last = Md3History.last();
+        if (last == null) {
+            Toast.makeText(activity, R.string.md3_no_command, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Md3History.fill(activity, last, true);
     }
 
     public static void copyLastOutput(TermuxActivity activity) {
