@@ -19,8 +19,6 @@
     <string name="md3_setup_notifications_desc">Show the session notification and keep long tasks visible.</string>
     <string name="md3_setup_battery">Run in background</string>
     <string name="md3_setup_battery_desc">Exempt from battery optimization so sessions are not killed.</string>
-    <string name="md3_setup_overlay">Display over other apps</string>
-    <string name="md3_setup_overlay_desc">Needed by plugins that open windows from the background.</string>
     <string name="md3_setup_allow">Allow</string>
     <string name="md3_setup_allowed">Allowed</string>
     <string name="md3_setup_done">Done</string>

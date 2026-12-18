@@ -3,7 +3,7 @@
 
 Usage (from repo root, or set TERMUX_ROOT):  python3 patches/patch.py
 
-Env: MD3_APP_ID (default com.termux), MD3_APP_NAME, MD3_VERSION_NAME, MD3_VERSION_CODE, MD3_ABI, MD3_OPTIMIZE
+Env: MD3_APP_NAME, MD3_VERSION_NAME, MD3_VERSION_CODE, MD3_ABI, MD3_OPTIMIZE
 """
 import os
 import sys
@@ -18,7 +18,7 @@ MODULES = [
     "p03_terminal",   # emulator blocks (OSC 133), cards renderer, padding, selection
     "p04_input",      # Gboard / IME handling
     "p05_app",        # activity wiring, history, setup sheet, permissions
-    "p06_prefix",     # custom application id (path shim), native build ordering
+    "p06_build",      # native build ordering (bootstrap download before ndk-build)
 ]
 
 if __name__ == "__main__":

@@ -14,7 +14,6 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--version", required=True)
 ap.add_argument("--repo", default="")
 ap.add_argument("--abi", default="")
-ap.add_argument("--app-id", default="")
 ap.add_argument("--optimized", default="")
 ap.add_argument("--apk", nargs="*", default=[])
 ap.add_argument("--cert", default="")
@@ -58,8 +57,7 @@ if not any(buckets.values()):
     out += ["No code changes since the previous release.", ""]
 
 out += ["### Build"]
-if a.app_id:
-    out.append("- Package: `%s`" % a.app_id)
+out.append("- Package: `com.termux` (signed with the Termux MD3 key; uninstall other Termux builds first)")
 if a.abi:
     out.append("- ABI: `%s`" % a.abi)
 if a.optimized:

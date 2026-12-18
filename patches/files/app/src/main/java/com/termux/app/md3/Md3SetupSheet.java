@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -27,11 +28,12 @@ import com.termux.shared.android.PermissionUtils;
 
 import java.util.ArrayList;
 
-/** First-run permission sheet: storage, notifications, background running, overlay. */
+/** First-run permission sheet: storage, notifications, background running. */
 public final class Md3SetupSheet {
 
     private static final String PREFS = "md3";
     private static final String KEY_DONE = "setup_done";
+    private static final String KEY_STORAGE_ASKED = "storage_asked";
     private static final int REQ_NOTIFICATIONS = 4242;
 
     private Md3SetupSheet() {
@@ -78,12 +80,22 @@ public final class Md3SetupSheet {
             new Check() {
                 @Override
                 public boolean granted() {
-                    return PermissionUtils.checkStoragePermission(activity, false);
+                    // Termux targets SDK 28, so Android asks for the legacy READ/WRITE permission even on 11+.
+                    // Accept either that or "all files access" (what checkStoragePermission(ctx, false) tests alone).
+                    if (PermissionUtils.checkStoragePermission(activity, true)) return true;
+                    return Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager();
                 }
             },
             new Grant() {
                 @Override
                 public void request() {
+                    SharedPreferences p = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                    if (p.getBoolean(KEY_STORAGE_ASKED, false) && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+                        // Denied with "don't ask again": the system dialog no longer appears, send the user to app settings.
+                        openAppSettings(activity);
+                        return;
+                    }
+                    p.edit().putBoolean(KEY_STORAGE_ASKED, true).apply();
                     activity.requestStoragePermission(false);
                 }
             }));
@@ -125,28 +137,21 @@ public final class Md3SetupSheet {
                         }
                     }
                 }));
-
-            rows.add(new Row(R.string.md3_setup_overlay, R.string.md3_setup_overlay_desc,
-                new Check() {
-                    @Override
-                    public boolean granted() {
-                        return Settings.canDrawOverlays(activity);
-                    }
-                },
-                new Grant() {
-                    @Override
-                    public void request() {
-                        activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:" + activity.getPackageName())));
-                    }
-                }));
         }
 
         final BottomSheetDialog dialog = new BottomSheetDialog(activity) {
             @Override
             public void onWindowFocusChanged(boolean hasFocus) {
                 super.onWindowFocusChanged(hasFocus);
-                if (hasFocus) refresh(rows, activity);
+                if (!hasFocus) return;
+                refresh(rows, activity);
+                // The permission result can land a moment after the dialog closes.
+                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        refresh(rows, activity);
+                    }
+                }, 500);
             }
         };
         View root = LayoutInflater.from(activity).inflate(R.layout.md3_sheet_setup, null, false);
@@ -180,6 +185,12 @@ public final class Md3SetupSheet {
         refresh(rows, activity);
         dialog.show();
         dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+    }
+
+    private static void openAppSettings(Context context) {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName()));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(i);
     }
 
     private static void refresh(ArrayList<Row> rows, Context context) {

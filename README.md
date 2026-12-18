@@ -7,11 +7,12 @@ Light Material 3 Expressive restyle of [termux-app](https://github.com/termux/te
 | Path | Purpose |
 |---|---|
 | `patches/patch.py` | Runs every patch module in order. Idempotent. |
-| `patches/p01_identity.py` | App name, application id, version, signing, ABI, R8 toggle, APK name |
+| `patches/p01_identity.py` | App name, version, signing, ABI, R8 toggle, APK name |
 | `patches/p02_theme.py` | MD3 light theme, terminal palette, extra-keys style/defaults |
 | `patches/p03_terminal.py` | OSC 133 command/output cards, padding, block-aware selection |
 | `patches/p04_input.py` | Gboard / IME key and text-editing handling |
 | `patches/p05_app.py` | Activity wiring (setup sheet, history, shell integration, font) |
+| `patches/p06_build.py` | Native build ordering (bootstrap download before ndk-build) |
 | `patches/files/` | New files copied verbatim into the repo (same relative paths) |
 | `signing/termux-md3.jks` | Shared signing key (same signature on every build, no secrets) |
 | `version.txt` | Current version, bumped by the workflow |
@@ -21,7 +22,7 @@ Delete the upstream workflows in `.github/workflows/` (keep `build.yml`).
 
 ## Build
 
-Actions > Build Termux MD3 > Run workflow. Inputs: release, bump version, optimize (R8 + shrink + PNG crush), ABI, package id.
+Actions > Build Termux MD3 > Run workflow. Inputs: release, bump version, optimize (R8 + shrink + PNG crush), ABI.
 The APK is attached directly (no zip) and, with release ticked, published with a generated changelog.
 
 Local: `MD3_VERSION_NAME=1.0.0 MD3_VERSION_CODE=10000 python3 patches/patch.py && ./gradlew assembleRelease`
@@ -33,11 +34,10 @@ Zsh: add `source $PREFIX/etc/md3/integration.zsh` to `~/.zshrc`. Shells without 
 
 ## Package id
 
-Default is `com.blazeftl.termuxmd3`, installable beside the original Termux. The official bootstrap and packages hardcode
-`/data/data/com.termux`, so with a custom id the app preloads `libmd3pathfix.so` (`patches/files/app/src/main/cpp/md3pathfix.c`):
-it maps that prefix to the app data dir for file, exec, `#!`, symlink and environment values. `LD_LIBRARY_PATH` is set for
-library lookup, and text files and symlinks are relocated when the bootstrap is extracted.
-Pick `com.termux` in the workflow to build without the shim (replaces the official app, needs an uninstall first).
+Stock `com.termux`, so the official bootstrap and `pkg` repositories work unchanged. Every build is signed with the committed
+key in `signing/`. Android refuses to install over a Termux signed by another key (F-Droid, GitHub, Play), so uninstall that
+one first (back up `~/` with `termux-backup` or `tar` before). Termux plugin apps signed with the official key
+(Termux:API, :Widget, :Boot...) share the `com.termux` user id and will not install next to this build.
 
 ## ABIs
 

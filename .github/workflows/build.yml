@@ -20,11 +20,6 @@ on:
         type: choice
         options: [arm64-v8a, all, armeabi-v7a, x86_64, x86, universal]
         default: arm64-v8a
-      package_id:
-        description: "Application id (installs beside the original Termux unless com.termux)"
-        type: choice
-        options: [com.blazeftl.termuxmd3, com.termux]
-        default: com.blazeftl.termuxmd3
 
 permissions:
   contents: write
@@ -40,7 +35,6 @@ jobs:
     env:
       MD3_ABI: ${{ inputs.abi || 'arm64-v8a' }}
       MD3_OPTIMIZE: ${{ (inputs.optimize == false) && '0' || '1' }}
-      MD3_APP_ID: ${{ inputs.package_id || 'com.blazeftl.termuxmd3' }}
       TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: "0"
       TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: ${{ (inputs.abi == 'all') && '1' || '0' }}
     steps:
@@ -148,7 +142,7 @@ jobs:
         if: inputs.release
         run: |
           python3 tools/changelog.py --version "${{ steps.ver.outputs.name }}" --repo "${{ github.repository }}" \
-            --abi "$MD3_ABI" --app-id "$MD3_APP_ID" --optimized "$MD3_OPTIMIZE" \
+            --abi "$MD3_ABI" --optimized "$MD3_OPTIMIZE" \
             --apk ${{ steps.apk.outputs.list }} --cert "${{ steps.apk.outputs.cert }}" > release_notes.md
           cat release_notes.md
 
