@@ -33,5 +33,12 @@ Zsh: add `source $PREFIX/etc/md3/integration.zsh` to `~/.zshrc`. Shells without 
 
 ## Package id
 
-`com.termux` is the default. The official bootstrap and package repo hardcode `/data/data/com.termux/files/usr` in
-hundreds of binaries, so `com.blazeftl.termuxmd3` only works with a bootstrap and repo built for that prefix.
+Default is `com.blazeftl.termuxmd3`, installable beside the original Termux. The official bootstrap and packages hardcode
+`/data/data/com.termux`, so with a custom id the app preloads `libmd3pathfix.so` (`patches/files/app/src/main/cpp/md3pathfix.c`):
+it maps that prefix to the app data dir for file, exec, `#!`, symlink and environment values. `LD_LIBRARY_PATH` is set for
+library lookup, and text files and symlinks are relocated when the bootstrap is extracted.
+Pick `com.termux` in the workflow to build without the shim (replaces the official app, needs an uninstall first).
+
+## ABIs
+
+`abi: all` builds one signed APK per ABI (arm64-v8a, armeabi-v7a, x86_64, x86) and a release attaches all of them.

@@ -16,15 +16,15 @@ on:
         type: boolean
         default: true
       abi:
-        description: "Target ABI (one ABI = ~4x smaller than universal)"
+        description: "ABI: one APK per ABI (all), a single ABI, or one universal APK"
         type: choice
-        options: [arm64-v8a, armeabi-v7a, x86_64, x86, universal]
+        options: [arm64-v8a, all, armeabi-v7a, x86_64, x86, universal]
         default: arm64-v8a
       package_id:
-        description: "Application id (custom id needs a bootstrap built for that prefix)"
+        description: "Application id (installs beside the original Termux unless com.termux)"
         type: choice
-        options: [com.termux, com.blazeftl.termuxmd3]
-        default: com.termux
+        options: [com.blazeftl.termuxmd3, com.termux]
+        default: com.blazeftl.termuxmd3
 
 permissions:
   contents: write
@@ -40,9 +40,9 @@ jobs:
     env:
       MD3_ABI: ${{ inputs.abi || 'arm64-v8a' }}
       MD3_OPTIMIZE: ${{ (inputs.optimize == false) && '0' || '1' }}
-      MD3_APP_ID: ${{ inputs.package_id || 'com.termux' }}
+      MD3_APP_ID: ${{ inputs.package_id || 'com.blazeftl.termuxmd3' }}
       TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: "0"
-      TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: "0"
+      TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: ${{ (inputs.abi == 'all') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -85,20 +85,52 @@ jobs:
           MD3_VERSION_CODE: ${{ steps.ver.outputs.code }}
         run: ./gradlew --no-daemon assembleRelease
 
-      - name: Locate and verify APK
+      - name: Locate and verify APKs
         id: apk
         run: |
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          CERT=$("$APKSIGNER" verify --verbose --print-certs "$APK" | tee /dev/stderr | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          CERT=""
+          for APK in app/build/outputs/apk/release/*.apk; do
+            C=$("$APKSIGNER" verify --verbose --print-certs "$APK" | tee /dev/stderr | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+            [ -z "$CERT" ] && CERT="$C"
+            ls -lh "$APK"
+          done
           echo "cert=$CERT" >> "$GITHUB_OUTPUT"
-          ls -lh "$APK"
+          echo "list=$(ls app/build/outputs/apk/release/*.apk | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK
+      - name: Upload APK (arm64-v8a)
+        if: hashFiles('app/build/outputs/apk/release/*-arm64-v8a.apk') != ''
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ steps.apk.outputs.path }}
+          path: app/build/outputs/apk/release/*-arm64-v8a.apk
+          archive: false
+
+      - name: Upload APK (armeabi-v7a)
+        if: hashFiles('app/build/outputs/apk/release/*-armeabi-v7a.apk') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/release/*-armeabi-v7a.apk
+          archive: false
+
+      - name: Upload APK (x86_64)
+        if: hashFiles('app/build/outputs/apk/release/*-x86_64.apk') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/release/*-x86_64.apk
+          archive: false
+
+      - name: Upload APK (x86)
+        if: hashFiles('app/build/outputs/apk/release/*-x86.apk') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/release/*-x86.apk
+          archive: false
+
+      - name: Upload APK (universal)
+        if: hashFiles('app/build/outputs/apk/release/*-universal.apk') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/release/*-universal.apk
           archive: false
 
       - name: Commit version bump
@@ -117,7 +149,7 @@ jobs:
         run: |
           python3 tools/changelog.py --version "${{ steps.ver.outputs.name }}" --repo "${{ github.repository }}" \
             --abi "$MD3_ABI" --app-id "$MD3_APP_ID" --optimized "$MD3_OPTIMIZE" \
-            --apk "${{ steps.apk.outputs.path }}" --cert "${{ steps.apk.outputs.cert }}" > release_notes.md
+            --apk ${{ steps.apk.outputs.list }} --cert "${{ steps.apk.outputs.cert }}" > release_notes.md
           cat release_notes.md
 
       - name: Release
@@ -127,6 +159,6 @@ jobs:
           tag_name: v${{ steps.ver.outputs.name }}
           name: Termux MD3 v${{ steps.ver.outputs.name }}
           body_path: release_notes.md
-          files: ${{ steps.apk.outputs.path }}
+          files: app/build/outputs/apk/release/*.apk
           target_commitish: ${{ steps.commit.outputs.sha || github.sha }}
           make_latest: true

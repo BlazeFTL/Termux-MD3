@@ -24,10 +24,13 @@ def run():
     # ---- ABI: one ABI by default (bootstrap zip is embedded per ABI, universal is ~4x bigger) ----
     sub(GRADLE, '        externalNativeBuild {\n            ndkBuild {\n                cFlags',
         '        def md3Abi = System.getenv("MD3_ABI") ?: "arm64-v8a"\n'
-        '        if (md3Abi != "universal") {\n'
+        '        if (md3Abi != "universal" && md3Abi != "all") {\n'
         '            ndk { abiFilters md3Abi }\n'
         '        }\n\n'
         '        externalNativeBuild {\n            ndkBuild {\n                cFlags')
+
+    # ---- "all" = one APK per ABI (splits are switched on by TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS=1) ----
+    sub(GRADLE, "universalApk true", "universalApk false")
 
     # ---- signing: one committed keystore => identical signature on every build ----
     rsub(GRADLE,

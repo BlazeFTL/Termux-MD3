@@ -16,7 +16,7 @@ ap.add_argument("--repo", default="")
 ap.add_argument("--abi", default="")
 ap.add_argument("--app-id", default="")
 ap.add_argument("--optimized", default="")
-ap.add_argument("--apk", default="")
+ap.add_argument("--apk", nargs="*", default=[])
 ap.add_argument("--cert", default="")
 a = ap.parse_args()
 
@@ -64,9 +64,9 @@ if a.abi:
     out.append("- ABI: `%s`" % a.abi)
 if a.optimized:
     out.append("- Optimized (R8, resource shrink, PNG crush): %s" % ("yes" if a.optimized == "1" else "no"))
-if a.apk:
-    h = hashlib.sha256(open(a.apk, "rb").read()).hexdigest()
-    out.append("- SHA-256: `%s`" % h)
+for apk in a.apk:
+    h = hashlib.sha256(open(apk, "rb").read()).hexdigest()
+    out.append("- `%s` SHA-256: `%s`" % (apk.split("/")[-1], h))
 if a.cert:
     out.append("- Signing cert SHA-256: `%s`" % a.cert)
 out.append("")

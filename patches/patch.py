@@ -18,6 +18,7 @@ MODULES = [
     "p03_terminal",   # emulator blocks (OSC 133), cards renderer, padding, selection
     "p04_input",      # Gboard / IME handling
     "p05_app",        # activity wiring, history, setup sheet, permissions
+    "p06_prefix",     # custom application id (path shim), native build ordering
 ]
 
 if __name__ == "__main__":
