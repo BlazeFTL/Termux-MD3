@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Chat bubble with a terminal prompt cut out of it (the background shows through). -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M39,32H69A12,12 0 0 1 81,44V58A12,12 0 0 1 69,70H51L37,82V70H39A12,12 0 0 1 27,58V44A12,12 0 0 1 39,32Z M36,43L39.5,39.5L50,50L39.5,60.5L36,57L43,50Z M56,55.4H67.6A2.2,2.2 0 0 1 67.6,59.8H56A2.2,2.2 0 0 1 56,55.4Z" />
+</vector>

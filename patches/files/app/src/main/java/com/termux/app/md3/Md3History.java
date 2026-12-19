@@ -20,7 +20,6 @@ import android.widget.Toast;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.termux.R;
 import com.termux.app.TermuxActivity;
-import com.termux.shared.view.KeyboardUtils;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalSession;
 
@@ -81,6 +80,18 @@ public final class Md3History {
         return sItems.isEmpty() ? null : sItems.get(sItems.size() - 1);
     }
 
+    /** Newest first. */
+    public static synchronized ArrayList<String> items() {
+        return snapshotNewestFirst();
+    }
+
+    /** Remember a command that shell integration did not capture. */
+    public static void record(Context context, String command) {
+        if (command == null || command.trim().isEmpty()) return;
+        load(context.getApplicationContext());
+        add(context.getApplicationContext(), command);
+    }
+
     private static synchronized ArrayList<String> snapshotNewestFirst() {
         ArrayList<String> out = new ArrayList<>(sItems.size());
         for (int i = sItems.size() - 1; i >= 0; i--) out.add(sItems.get(i));
@@ -101,6 +112,10 @@ public final class Md3History {
 
     /** Put a command on the prompt (edit) or run it. Works with and without shell integration. */
     public static boolean fill(TermuxActivity activity, String command, boolean run) {
+        if (!run && Md3Composer.isActive()) {
+            Md3Composer.edit(command);
+            return true;
+        }
         TerminalSession session = activity.getCurrentSession();
         if (session == null || session.getEmulator() == null) return false;
         TerminalEmulator emulator = session.getEmulator();
@@ -149,7 +164,7 @@ public final class Md3History {
                     public void onClick(View view) {
                         if (fill(activity, cmd, false)) {
                             dialog.dismiss();
-                            KeyboardUtils.showSoftKeyboard(activity, activity.getTerminalView());
+                            Md3Composer.showSoftKeyboard(activity);
                         }
                     }
                 });

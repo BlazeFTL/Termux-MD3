@@ -17,6 +17,13 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
 
     public static volatile CommandListener sCommandListener;
 
+    /** Receives a command the user wants to edit (card long-press, history); the app puts it in its input box. */
+    public interface EditListener {
+        void onEditCommand(String command);
+    }
+
+    public static volatile EditListener sEditListener;
+
     private byte mBlockMode = BLOCK_NONE;
     private int mBlockSeq = 0;
     private boolean mBlocksEnabled = false;
@@ -29,6 +36,10 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
 
     public boolean isAtPrompt() {
         return mAtPrompt;
+    }
+
+    public int getBlockSeq() {
+        return mBlockSeq;
     }
 
     public String getLastCommand() {
@@ -199,6 +210,13 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
 
     /** Replace the current prompt input with {@code command}; optionally run it. */
     public boolean md3FillPrompt(String command, boolean run) {
+        if (!run && command != null) {
+            EditListener l = sEditListener;
+            if (l != null) {
+                l.onEditCommand(command);
+                return true;
+            }
+        }
         if (!mAtPrompt || command == null) return false;
         mSession.write("\001\013");
         paste(command);
@@ -218,6 +236,9 @@ RENDER_FIELDS = '''    // ---- MD3 cards (configured by the app at startup) ----
     public static boolean sCardsEnabled = false;
     public static int sPadLeft = 0;
     public static int sPadRight = 0;
+    public static int sPadTop = 0;
+    /** True while the app's input box owns typing: the idle prompt row gets no card and no cursor. */
+    public static boolean sHideIdlePrompt = false;
     public static int sCmdFill = 0xFFE2E0FF;
     public static int sCmdStroke = 0;
     public static int sOutFill = 0xFFFFFFFF;
@@ -238,7 +259,7 @@ RENDER_METHOD = '''    private void drawCards(TerminalEmulator emulator, Canvas 
         final TerminalBuffer screen = emulator.getScreen();
         final float width = canvas.getWidth();
         final float height = canvas.getHeight();
-        final float y0 = mFontLineSpacingAndAscent;
+        final float y0 = mFontLineSpacingAndAscent + sPadTop;
         int row = topRow;
         while (row < endRow) {
             final byte kind = screen.getBlockKind(row);
@@ -249,6 +270,10 @@ RENDER_METHOD = '''    private void drawCards(TerminalEmulator emulator, Canvas 
             final int id = screen.getBlockId(row);
             int last = row;
             while (last + 1 < endRow && screen.getBlockKind(last + 1) == kind && screen.getBlockId(last + 1) == id) last++;
+            if (sHideIdlePrompt && kind == TerminalEmulator.BLOCK_COMMAND && emulator.isAtPrompt() && id == emulator.getBlockSeq()) {
+                row = last + 1;
+                continue;
+            }
             final boolean openTop = row == topRow && screen.getBlockKind(row - 1) == kind && screen.getBlockId(row - 1) == id;
             final boolean openBottom = last == endRow - 1 && screen.getBlockKind(last + 1) == kind && screen.getBlockId(last + 1) == id;
             float top = y0 + (row - topRow) * mFontLineSpacing;
@@ -372,16 +397,28 @@ def run():
     sub(r, "        float heightOffset = mFontLineSpacingAndAscent;\n        for (int row = topRow; row < endRow; row++) {",
         "        drawCards(mEmulator, canvas, topRow, endRow);\n"
         "        canvas.save();\n"
-        "        canvas.translate(sPadLeft, 0);\n\n"
+        "        canvas.translate(sPadLeft, sPadTop);\n\n"
         "        float heightOffset = mFontLineSpacingAndAscent;\n        for (int row = topRow; row < endRow; row++) {")
     sub(r, "        }\n    }\n\n    private void drawTextRun(",
         "        }\n        canvas.restore();\n    }\n\n" + RENDER_METHOD + "    private void drawTextRun(")
+
+    sub(r, "        final boolean cursorVisible = mEmulator.shouldCursorBeVisible();\n",
+        "        final boolean cursorVisible = mEmulator.shouldCursorBeVisible()\n"
+        "            && !(sHideIdlePrompt && mEmulator.isAtPrompt() && !mEmulator.isAlternateBufferActive());\n")
 
     # ---- TerminalView: horizontal padding ----
     v = VIEW + "TerminalView.java"
     sub(v, "canvas.drawColor(0XFF000000);", "canvas.drawColor(0xFFF8F5F2);")
     sub(v, "int newColumns = Math.max(4, (int) (viewWidth / mRenderer.mFontWidth));",
         "int newColumns = Math.max(4, (int) ((viewWidth - TerminalRenderer.sPadLeft - TerminalRenderer.sPadRight) / mRenderer.mFontWidth));")
+    sub(v, "int newRows = Math.max(4, (viewHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);",
+        "int newRows = Math.max(4, (viewHeight - TerminalRenderer.sPadTop - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);")
+    sub(v, "int row = (int) ((event.getY() - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);",
+        "int row = (int) ((event.getY() - TerminalRenderer.sPadTop - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);")
+    sub(v, "        return Math.round((cy - mTopRow) * mRenderer.mFontLineSpacing);",
+        "        return Math.round((cy - mTopRow) * mRenderer.mFontLineSpacing) + TerminalRenderer.sPadTop;")
+    sub(v, "        return (int) (((y - 40) / mRenderer.mFontLineSpacing) + mTopRow);",
+        "        return (int) (((y - 40 - TerminalRenderer.sPadTop) / mRenderer.mFontLineSpacing) + mTopRow);")
     sub(v, "int column = (int) (event.getX() / mRenderer.mFontWidth);",
         "int column = Math.max(0, (int) ((event.getX() - TerminalRenderer.sPadLeft) / mRenderer.mFontWidth));")
     sub(v, "        return (int) (x / mRenderer.mFontWidth);",
@@ -454,8 +491,8 @@ def run():
          "                int ls = terminalView.mRenderer.getFontLineSpacing();\n"
          "                int x1 = Math.round(mSelX1 * fw) + TerminalRenderer.sPadLeft;\n"
          "                int x2 = Math.round((mSelX2 + 1) * fw) + TerminalRenderer.sPadLeft;\n"
-         "                int y1 = (mSelY1 - terminalView.getTopRow()) * ls;\n"
-         "                int y2 = (mSelY2 + 1 - terminalView.getTopRow()) * ls + mHandleHeight;\n"
+         "                int y1 = (mSelY1 - terminalView.getTopRow()) * ls + TerminalRenderer.sPadTop;\n"
+         "                int y2 = (mSelY2 + 1 - terminalView.getTopRow()) * ls + TerminalRenderer.sPadTop + mHandleHeight;\n"
          "                int viewH = terminalView.getHeight();\n"
          "                if (x2 <= x1) x2 = x1 + 1;\n"
          "                if (y1 < 0) y1 = 0;\n"

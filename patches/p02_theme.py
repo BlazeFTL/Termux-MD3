@@ -89,6 +89,15 @@ STYLES = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColor">@color/md3_on_surface_variant</item>
     </style>
 
+    <style name="Md3.ComposerButton">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/md3_icon_btn_bg</item>
+        <item name="android:padding">9dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:tint">@color/md3_on_surface_variant</item>
+    </style>
+
 </resources>
 """
 
@@ -122,11 +131,11 @@ def run():
         sub(cs, old, new)
     sub(cs, "0xffffffff, 0xff000000, 0xffffffff};", "0xff231f1c, 0xfff8f5f2, 0xffd93d60};")
 
-    # extra keys: phone-first layout. Row 1 = actions, row 2 = keys a phone keyboard lacks (swipe up on arrows: Home/End/PgUp/PgDn).
+    # extra keys: classic key panel. Hidden behind the composer; shown for vim/nano/htop or via the keyboard button.
     pc = "termux-shared/src/main/java/com/termux/shared/termux/settings/properties/TermuxPropertyConstants.java"
     sub(pc, "DEFAULT_IVALUE_EXTRA_KEYS = \"[['ESC','/',{key: '-', popup: '|'},'HOME','UP','END','PGUP'], ['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]\"; // Double row",
-        "DEFAULT_IVALUE_EXTRA_KEYS = \"[['HISTORY','COPYOUT','PASTE','CLEAR','RERUN','STOP','DRAWER'],\"\n"
-        "            + \"['TAB',{key: 'CTRL', display: 'Ctrl'},{key: 'ESC', display: 'Esc'},{key: 'LEFT', popup: 'HOME'},{key: 'UP', popup: 'PGUP'},{key: 'DOWN', popup: 'PGDN'},{key: 'RIGHT', popup: 'END'}]]\"; // MD3 two rows")
+        "DEFAULT_IVALUE_EXTRA_KEYS = \"[[{key: 'ESC', display: 'Esc'},{key: 'CTRL', display: 'Ctrl'},{key: 'ALT', display: 'Alt'},'TAB',{key: 'HOME', display: 'Home'},{key: 'END', display: 'End'},{key: 'PGUP', display: 'PgUp'}],\"\n"
+        "            + \"['LEFT','UP','DOWN','RIGHT','/','-',{key: 'PGDN', display: 'PgDn'}]]\"; // MD3 terminal keys")
     sub(pc, "DEFAULT_IVALUE_TERMINAL_MARGIN_HORIZONTAL = 3;", "DEFAULT_IVALUE_TERMINAL_MARGIN_HORIZONTAL = 0;")
 
     ek = "termux-shared/src/main/java/com/termux/shared/termux/extrakeys/ExtraKeysView.java"

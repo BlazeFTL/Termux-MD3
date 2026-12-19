@@ -6,4 +6,5 @@
     <dimen name="md3_card_gap">6dp</dimen>
     <dimen name="md3_card_ext">7dp</dimen>
     <dimen name="md3_card_stroke">1dp</dimen>
+    <dimen name="md3_pad_top">12dp</dimen>
 </resources>

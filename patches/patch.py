@@ -19,6 +19,8 @@ MODULES = [
     "p04_input",      # Gboard / IME handling
     "p05_app",        # activity wiring, history, setup sheet, permissions
     "p06_build",      # native build ordering (bootstrap download before ndk-build)
+    "p07_composer",   # chat-style input box (send button, history, symbols), keyboard routing
+    "p08_bootstrap",  # re-install bootstrap when $PREFIX has no shell (stray files / interrupted install)
 ]
 
 if __name__ == "__main__":

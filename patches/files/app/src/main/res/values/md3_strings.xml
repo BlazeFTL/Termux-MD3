@@ -12,7 +12,7 @@
     <string name="md3_no_output">No output to copy yet</string>
     <string name="md3_no_command">No previous command yet</string>
     <string name="md3_sessions_title">Sessions</string>
-    <string name="md3_command_hint">Type a command</string>
+    <string name="md3_command_hint">Type or paste a command</string>
     <string name="md3_command_running">A command is still running</string>
     <string name="md3_setup_title">Set up Termux MD3</string>
     <string name="md3_setup_subtitle">Allow what the terminal needs so everything works out of the box. You can skip any of these.</string>
@@ -25,4 +25,19 @@
     <string name="md3_setup_allow">Allow</string>
     <string name="md3_setup_allowed">Allowed</string>
     <string name="md3_setup_done">Done</string>
+    <string name="md3_paste">Paste</string>
+    <string name="md3_history_older">Previous command</string>
+    <string name="md3_history_newer">Next command</string>
+    <string name="md3_keys">Terminal keys</string>
+    <string name="md3_more">More</string>
+    <string name="md3_stop">Stop</string>
+    <string name="md3_send">Send</string>
+    <string name="md3_menu_history">Command history</string>
+    <string name="md3_menu_copy_output">Copy last output</string>
+    <string name="md3_menu_rerun">Run last command again</string>
+    <string name="md3_menu_clear">Clear screen</string>
+    <string name="md3_menu_direct">Direct input (passwords, prompts)</string>
+    <string name="md3_menu_setup">Permissions</string>
+    <string name="md3_clipboard_empty">Clipboard is empty</string>
+    <string name="md3_direct_on">Direct input on. Open More to switch back.</string>
 </resources>

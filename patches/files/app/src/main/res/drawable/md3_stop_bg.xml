@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33BA1A1A">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/md3_error_container" />
+        </shape>
+    </item>
+</ripple>
