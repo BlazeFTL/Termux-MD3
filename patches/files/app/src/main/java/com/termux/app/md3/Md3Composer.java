@@ -667,7 +667,7 @@ public final class Md3Composer {
             }
         });
 
-        TextView left = chip(row, null, R.drawable.ic_md3_key_left, 14f, false);
+        TextView left = chip(row, null, com.termux.shared.R.drawable.ic_md3_key_left, 14f, false);
         left.setContentDescription(mActivity.getString(R.string.md3_key_left));
         left.setOnTouchListener(new Repeater(new Runnable() {
             @Override
@@ -675,7 +675,7 @@ public final class Md3Composer {
                 moveCaret(-1);
             }
         }));
-        TextView right = chip(row, null, R.drawable.ic_md3_key_right, 14f, false);
+        TextView right = chip(row, null, com.termux.shared.R.drawable.ic_md3_key_right, 14f, false);
         right.setContentDescription(mActivity.getString(R.string.md3_key_right));
         right.setOnTouchListener(new Repeater(new Runnable() {
             @Override
@@ -736,26 +736,26 @@ public final class Md3Composer {
                 mEdit.selectAll();
             }
         });
-        action(row, mActivity.getString(R.string.md3_key_clear_text), R.drawable.ic_md3_key_clear, new Runnable() {
+        action(row, mActivity.getString(R.string.md3_key_clear_text), com.termux.shared.R.drawable.ic_md3_key_clear, new Runnable() {
             @Override
             public void run() {
                 setText("");
             }
         });
         divider(row);
-        action(row, mActivity.getString(R.string.md3_key_history), R.drawable.ic_md3_key_history, new Runnable() {
+        action(row, mActivity.getString(R.string.md3_key_history), com.termux.shared.R.drawable.ic_md3_key_history, new Runnable() {
             @Override
             public void run() {
                 Md3History.show(mActivity);
             }
         });
-        action(row, mActivity.getString(R.string.md3_key_copy_output), R.drawable.ic_md3_key_copy, new Runnable() {
+        action(row, mActivity.getString(R.string.md3_key_copy_output), com.termux.shared.R.drawable.ic_md3_key_copy, new Runnable() {
             @Override
             public void run() {
                 Md3Actions.copyLastOutput(mActivity);
             }
         });
-        action(row, mActivity.getString(R.string.md3_key_rerun), R.drawable.ic_md3_key_rerun, new Runnable() {
+        action(row, mActivity.getString(R.string.md3_key_rerun), com.termux.shared.R.drawable.ic_md3_key_rerun, new Runnable() {
             @Override
             public void run() {
                 Md3Actions.rerunLast(mActivity);
