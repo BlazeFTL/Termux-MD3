@@ -469,12 +469,6 @@ def run():
     sub(c, "        TerminalBuffer screen = terminalView.mEmulator.getScreen();\n        if (!\" \".equals(",
         "        TerminalBuffer screen = terminalView.mEmulator.getScreen();\n"
         "        mSelBlock = false;\n"
-        "        if (\"\".equals(screen.getSelectedText(mSelX1, mSelY1, mSelX1, mSelY1))) {\n"
-        "            // Long press on empty space inside a card selects the whole card.\n"
-        "            int[] bs = terminalView.mEmulator.getBlockSelection(mSelY1);\n"
-        "            if (bs != null) {\n"
-        "                mSelX1 = bs[0];\n                mSelY1 = bs[1];\n                mSelX2 = bs[2];\n                mSelY2 = bs[3];\n"
-        "                mSelBlock = true;\n                return;\n            }\n        }\n"
         "        if (!\" \".equals(")
     sub(c, "                menu.add(Menu.NONE, ACTION_PASTE, Menu.NONE, R.string.paste_text).setEnabled(clipboard != null && clipboard.hasPrimaryClip()).setShowAsAction(show);\n"
            "                menu.add(Menu.NONE, ACTION_MORE, Menu.NONE, R.string.text_selection_more);\n",

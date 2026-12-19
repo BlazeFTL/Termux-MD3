@@ -3,6 +3,7 @@ package com.termux.app.md3;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -69,6 +70,8 @@ public final class Md3Composer {
     private final TermuxActivity mActivity;
     private final View mRoot;
     private final View mActionsScroll;
+    private final View mRunningScroll;
+    private final SharedPreferences mPrefs;
     private final EditText mEdit;
     private final View mStop;
     private final ImageButton mKeysButton;
@@ -77,6 +80,8 @@ public final class Md3Composer {
 
     private boolean mDirect = false;
     private boolean mKeysWanted = false;
+    private static final String PREFS = "md3_composer";
+    private static final String PREF_KEYS = "keys_strip";
     private boolean mRefreshPending = false;
     private boolean mSettingText = false;
     private boolean mFirstRefresh = true;
@@ -96,6 +101,9 @@ public final class Md3Composer {
         mEdit = edit;
         mDp = activity.getResources().getDisplayMetrics().density;
         mActionsScroll = root.findViewById(R.id.md3_actions_scroll);
+        mRunningScroll = root.findViewById(R.id.md3_running_scroll);
+        mPrefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        mKeysWanted = mPrefs.getBoolean(PREF_KEYS, false);
         mStop = root.findViewById(R.id.md3_btn_stop);
         mKeysButton = root.findViewById(R.id.md3_btn_keys);
 
@@ -104,6 +112,7 @@ public final class Md3Composer {
 
         buildTypingStrip((LinearLayout) root.findViewById(R.id.md3_symbol_row));
         buildActionStrip((LinearLayout) root.findViewById(R.id.md3_actions_row));
+        buildRunningStrip((LinearLayout) root.findViewById(R.id.md3_running_row));
         bindButtons();
 
         mEdit.addTextChangedListener(new TextWatcher() {
@@ -235,6 +244,7 @@ public final class Md3Composer {
         mStop.setVisibility(showComposer && running ? View.VISIBLE : View.GONE);
         mKeysButton.setActivated(mKeysWanted);
         mActionsScroll.setVisibility(showComposer && mKeysWanted ? View.VISIBLE : View.GONE);
+        mRunningScroll.setVisibility(showComposer && running ? View.VISIBLE : View.GONE);
 
         // The terminal key panel (Esc, Ctrl, arrows ...) only makes sense when the terminal itself takes the keys.
         ViewPager pager = mActivity.getTerminalToolbarViewPager();
@@ -510,6 +520,7 @@ public final class Md3Composer {
             @Override
             public void onClick(View v) {
                 mKeysWanted = !mKeysWanted;
+                mPrefs.edit().putBoolean(PREF_KEYS, mKeysWanted).apply();
                 refresh();
             }
         });
@@ -696,39 +707,24 @@ public final class Md3Composer {
         }
     }
 
-    /** Second strip (keyboard button): control keys, text editing, quick actions. */
+    /** Second strip (keyboard button): shortcuts for typing on a phone, folders, editing and quick actions. */
     private void buildActionStrip(LinearLayout row) {
-        action(row, "Ctrl+C", 0, new Runnable() {
-            @Override
-            public void run() {
-                sendKey("\u0003");
-            }
-        });
-        action(row, "Ctrl+D", 0, new Runnable() {
-            @Override
-            public void run() {
-                sendKey("\u0004");
-            }
-        });
-        action(row, "Ctrl+Z", 0, new Runnable() {
-            @Override
-            public void run() {
-                sendKey("\u001a");
-            }
-        });
+        snippet(row, "ls -la", "ls -la");
+        snippet(row, "cd ..", "cd ..");
+        snippet(row, "pwd", "pwd");
+        snippet(row, "pkg install", "pkg install ");
+        snippet(row, "pkg upgrade", "pkg update && pkg upgrade -y");
+        snippet(row, "git clone", "git clone ");
+        snippet(row, "nano", "nano ");
+        snippet(row, "python", "python ");
+        snippet(row, "storage access", "termux-setup-storage");
         divider(row);
-        action(row, mActivity.getString(R.string.md3_key_home), 0, new Runnable() {
-            @Override
-            public void run() {
-                caretTo(false);
-            }
-        });
-        action(row, mActivity.getString(R.string.md3_key_end), 0, new Runnable() {
-            @Override
-            public void run() {
-                caretTo(true);
-            }
-        });
+        snippet(row, "~/", "~/");
+        snippet(row, "../", "../");
+        snippet(row, "./", "./");
+        snippet(row, "Shared storage", "cd ~/storage/shared");
+        snippet(row, "Downloads", "cd ~/storage/downloads");
+        divider(row);
         action(row, mActivity.getString(R.string.md3_key_select_all), 0, new Runnable() {
             @Override
             public void run() {
@@ -749,16 +745,22 @@ public final class Md3Composer {
                 Md3History.show(mActivity);
             }
         });
+        action(row, mActivity.getString(R.string.md3_key_rerun), com.termux.shared.R.drawable.ic_md3_key_rerun, new Runnable() {
+            @Override
+            public void run() {
+                Md3Actions.rerunLast(mActivity);
+            }
+        });
         action(row, mActivity.getString(R.string.md3_key_copy_output), com.termux.shared.R.drawable.ic_md3_key_copy, new Runnable() {
             @Override
             public void run() {
                 Md3Actions.copyLastOutput(mActivity);
             }
         });
-        action(row, mActivity.getString(R.string.md3_key_rerun), com.termux.shared.R.drawable.ic_md3_key_rerun, new Runnable() {
+        action(row, mActivity.getString(R.string.md3_key_share_output), 0, new Runnable() {
             @Override
             public void run() {
-                Md3Actions.rerunLast(mActivity);
+                Md3Actions.shareLastOutput(mActivity);
             }
         });
         action(row, mActivity.getString(R.string.md3_key_clear_screen), 0, new Runnable() {
@@ -767,6 +769,96 @@ public final class Md3Composer {
                 sendKey("\f");
             }
         });
+        action(row, mActivity.getString(R.string.md3_key_sessions), 0, new Runnable() {
+            @Override
+            public void run() {
+                mActivity.getDrawer().openDrawer(Gravity.START);
+            }
+        });
+    }
+
+    /** Shown only while a command runs: answers for prompts (y / n / Enter), menus (Up / Down) and Ctrl keys. */
+    private void buildRunningStrip(LinearLayout row) {
+        action(row, mActivity.getString(R.string.md3_key_enter), 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\r");
+            }
+        });
+        action(row, "y", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("y\r");
+            }
+        });
+        action(row, "n", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("n\r");
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_up), com.termux.shared.R.drawable.ic_md3_key_up, new Runnable() {
+            @Override
+            public void run() {
+                sendArrow('A');
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_down), com.termux.shared.R.drawable.ic_md3_key_down, new Runnable() {
+            @Override
+            public void run() {
+                sendArrow('B');
+            }
+        });
+        divider(row);
+        action(row, "Ctrl+C", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\u0003");
+            }
+        });
+        action(row, "Ctrl+D", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\u0004");
+            }
+        });
+        action(row, "Ctrl+Z", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\u001a");
+            }
+        });
+    }
+
+    private void sendArrow(char code) {
+        TerminalSession session = mActivity.getCurrentSession();
+        if (session == null) return;
+        TerminalEmulator emulator = session.getEmulator();
+        boolean app = emulator != null && emulator.isCursorKeysApplicationMode();
+        session.write((app ? "\u001bO" : "\u001b[") + code);
+    }
+
+    /** Chip that puts text into the box (does not run it). */
+    private void snippet(LinearLayout row, String label, final String text) {
+        TextView c = chip(row, label, 0, 13f, false);
+        c.setMinHeight(dp(38));
+        c.setContentDescription(text);
+        onClick(c, new Runnable() {
+            @Override
+            public void run() {
+                insertSnippet(text);
+            }
+        });
+    }
+
+    /** Inserts at the caret; a command gets a leading space when it would stick to the previous word. */
+    private void insertSnippet(String text) {
+        mEdit.requestFocus();
+        int caret = Math.max(0, mEdit.getSelectionStart());
+        Editable ed = mEdit.getText();
+        boolean path = text.startsWith("~") || text.startsWith(".") || text.startsWith("/");
+        if (!path && caret > 0 && caret <= ed.length() && !Character.isWhitespace(ed.charAt(caret - 1))) text = " " + text;
+        insert(text);
     }
 
     private void action(LinearLayout row, CharSequence label, int icon, Runnable r) {

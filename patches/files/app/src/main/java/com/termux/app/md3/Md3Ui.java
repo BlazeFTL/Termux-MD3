@@ -39,6 +39,8 @@ public final class Md3Ui {
         TerminalRenderer.sOutFill = ContextCompat.getColor(context, R.color.md3_surface_lowest);
         TerminalRenderer.sOutStroke = ContextCompat.getColor(context, R.color.md3_outline_variant);
         TerminalRenderer.sErrStroke = ContextCompat.getColor(context, R.color.md3_error);
+        TerminalRenderer.sSelFill = ContextCompat.getColor(context, R.color.md3_selection);
+        TerminalRenderer.sSelText = ContextCompat.getColor(context, R.color.md3_on_primary_container);
 
         // Draw behind the camera cutout (page colour fills it); content is padded away from it in applyCutout().
         if (context instanceof Activity && Build.VERSION.SDK_INT >= 28) {

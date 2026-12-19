@@ -1,5 +1,6 @@
 package com.termux.app.md3;
 
+import android.content.Intent;
 import android.widget.Toast;
 
 import com.termux.R;
@@ -68,6 +69,20 @@ public final class Md3Actions {
             return;
         }
         Md3History.fill(activity, last, true);
+    }
+
+    public static void shareLastOutput(TermuxActivity activity) {
+        TerminalSession session = activity.getCurrentSession();
+        String text = null;
+        if (session != null && session.getEmulator() != null) text = session.getEmulator().getLastOutputText();
+        if (text == null || text.isEmpty()) {
+            Toast.makeText(activity, R.string.md3_no_output, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, text);
+        activity.startActivity(Intent.createChooser(send, null));
     }
 
     public static void copyLastOutput(TermuxActivity activity) {

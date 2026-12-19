@@ -52,4 +52,10 @@
     <string name="md3_key_clear_screen">Clear screen</string>
     <string name="md3_key_history">History</string>
     <string name="md3_no_matches">No matches</string>
+    <string name="md3_key_enter">Enter</string>
+    <string name="md3_key_up">Up</string>
+    <string name="md3_key_down">Down</string>
+    <string name="md3_key_share_output">Share output</string>
+    <string name="md3_key_sessions">Sessions</string>
+    <string name="md3_key_paths">Folders</string>
 </resources>

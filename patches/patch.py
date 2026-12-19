@@ -21,6 +21,7 @@ MODULES = [
     "p06_build",      # native build ordering (bootstrap download before ndk-build)
     "p07_composer",   # chat-style input box (send button, history, symbols), keyboard routing
     "p08_bootstrap",  # re-install bootstrap when $PREFIX has no shell (stray files / interrupted install)
+    "p09_selection",  # long-press select: no empty space, one card at a time, MD3 highlight and handles
 ]
 
 if __name__ == "__main__":
