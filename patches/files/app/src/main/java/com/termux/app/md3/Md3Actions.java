@@ -11,7 +11,7 @@ public final class Md3Actions {
     private Md3Actions() {
     }
 
-    /** Extra keys with these names are handled here: HISTORY, COPYOUT, SETUP, STOP, CLEAR, RERUN. */
+    /** Extra keys with these names are handled here: HISTORY, COPYOUT, SETUP, STOP, CLEAR, RERUN, PASTE, DRAWER. */
     public static boolean handleExtraKey(TermuxActivity activity, String key) {
         if ("HISTORY".equals(key)) {
             Md3History.show(activity);
@@ -35,6 +35,15 @@ public final class Md3Actions {
         }
         if ("RERUN".equals(key)) {
             rerunLast(activity);
+            return true;
+        }
+        if ("PASTE".equals(key)) {
+            TerminalSession session = activity.getCurrentSession();
+            if (session != null) session.onPasteTextFromClipboard();
+            return true;
+        }
+        if ("DRAWER".equals(key)) {
+            activity.getDrawer().openDrawer(android.view.Gravity.START);
             return true;
         }
         return false;

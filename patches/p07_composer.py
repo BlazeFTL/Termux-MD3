@@ -20,6 +20,27 @@ def run():
     # toolbar pager: only the key panel page; the old swipe-over text page is replaced by the box
     sub(TB, "            return 2;\n", "            return 1;\n")
 
+    # tap on the output: with the box active it only closes the keyboard (never steals typing from the box)
+    sub(VC, "            if (!KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity))\n"
+            "                KeyboardUtils.showSoftKeyboard(mActivity, mActivity.getTerminalView());\n"
+            "            else\n",
+        "            if (com.termux.app.md3.Md3Composer.onTerminalTap(mActivity)) {\n"
+        "                // the input box owns typing\n"
+        "            } else if (!KeyboardUtils.areDisableSoftKeyboardFlagsSet(mActivity))\n"
+        "                KeyboardUtils.showSoftKeyboard(mActivity, mActivity.getTerminalView());\n"
+        "            else\n")
+
+    # terminal focus (long-press selection, taps) must never open or close the keyboard while the box owns typing:
+    # that resized the screen and threw the selection away
+    sub(VC, "            public void onFocusChange(View view, boolean hasFocus) {\n",
+        "            public void onFocusChange(View view, boolean hasFocus) {\n"
+        "                if (com.termux.app.md3.Md3Composer.ownsInput(mActivity)) return;\n")
+
+    # selection start / end: typing goes back to the box when the selection is over
+    sub(VC, "    public void copyModeChanged(boolean copyMode) {\n",
+        "    public void copyModeChanged(boolean copyMode) {\n"
+        "        com.termux.app.md3.Md3Composer.onCopyMode(mActivity, copyMode);\n")
+
     # every 'show keyboard' goes through the box (falls back to the terminal view for vim/nano/direct input)
     sub(VC, "KeyboardUtils.showSoftKeyboard(mActivity, mActivity.getTerminalView());",
         "com.termux.app.md3.Md3Composer.showSoftKeyboard(mActivity);", count=0)

@@ -3,6 +3,7 @@ package com.termux.app.md3;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -12,6 +13,7 @@ import android.view.Gravity;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.Menu;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -26,19 +28,25 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
+import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.view.KeyboardUtils;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.TerminalRenderer;
 import com.termux.view.TerminalView;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Chat-style input box at the bottom of the screen.
  *
  * Type or paste, edit freely, then press Send. The terminal itself only shows cards (command, output).
- * Full-screen programs (vim, nano, htop) and "Direct input" hand the keyboard back to the terminal view.
+ * Above the box: one scrolling strip with Tab completion, cursor keys and symbols. The keyboard button opens a
+ * second strip with control keys (Ctrl+C / D / Z), text editing and quick actions.
+ * Full-screen programs (vim, nano, htop) and "Direct input" hand the keyboard back to the terminal view,
+ * which then shows the terminal key panel.
  */
 public final class Md3Composer {
 
@@ -60,11 +68,12 @@ public final class Md3Composer {
 
     private final TermuxActivity mActivity;
     private final View mRoot;
-    private final View mSymbolScroll;
+    private final View mActionsScroll;
     private final EditText mEdit;
     private final View mStop;
     private final ImageButton mKeysButton;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final float mDp;
 
     private boolean mDirect = false;
     private boolean mKeysWanted = false;
@@ -85,14 +94,16 @@ public final class Md3Composer {
         mActivity = activity;
         mRoot = root;
         mEdit = edit;
-        mSymbolScroll = root.findViewById(R.id.md3_symbol_scroll);
+        mDp = activity.getResources().getDisplayMetrics().density;
+        mActionsScroll = root.findViewById(R.id.md3_actions_scroll);
         mStop = root.findViewById(R.id.md3_btn_stop);
         mKeysButton = root.findViewById(R.id.md3_btn_keys);
 
         mEdit.setTypeface(Md3Fonts.regular(activity));
         mEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
 
-        buildSymbolStrip((LinearLayout) root.findViewById(R.id.md3_symbol_row));
+        buildTypingStrip((LinearLayout) root.findViewById(R.id.md3_symbol_row));
+        buildActionStrip((LinearLayout) root.findViewById(R.id.md3_actions_row));
         bindButtons();
 
         mEdit.addTextChangedListener(new TextWatcher() {
@@ -107,12 +118,6 @@ public final class Md3Composer {
             @Override
             public void afterTextChanged(Editable s) {
                 if (!mSettingText) mHistPos = -1;
-            }
-        });
-        mEdit.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(View v, boolean hasFocus) {
-                mSymbolScroll.setVisibility(hasFocus ? View.VISIBLE : View.GONE);
             }
         });
         // Hardware keyboard: Enter sends, Shift+Enter inserts a new line. Soft keyboards keep Enter = new line.
@@ -156,6 +161,31 @@ public final class Md3Composer {
     /** True when typed text goes to the composer. */
     public static boolean isActive() {
         return sOwnsInput && sCurrent != null;
+    }
+
+    /** True when the composer of this activity owns typing (terminal focus must not open or close the keyboard). */
+    public static boolean ownsInput(TermuxActivity activity) {
+        Md3Composer c = sCurrent;
+        return c != null && c.mActivity == activity && sOwnsInput;
+    }
+
+    /**
+     * Tap on the terminal output. With the composer active this only closes the keyboard (like tapping the chat
+     * in a messaging app) and keeps typing routed to the box. Returns false when the composer is not active.
+     */
+    public static boolean onTerminalTap(TermuxActivity activity) {
+        if (!ownsInput(activity)) return false;
+        Md3Composer c = sCurrent;
+        c.mEdit.requestFocus();
+        KeyboardUtils.hideSoftKeyboard(activity, c.mEdit);
+        return true;
+    }
+
+    /** Text selection started / ended in the terminal. */
+    public static void onCopyMode(TermuxActivity activity, boolean copyMode) {
+        if (copyMode || !ownsInput(activity)) return;
+        // Selection is over: typing goes to the box again. The keyboard stays as it was.
+        sCurrent.mEdit.requestFocus();
     }
 
     /** Terminal state changed (output, session switch). Cheap; the UI update is debounced. */
@@ -204,10 +234,12 @@ public final class Md3Composer {
         mRoot.setVisibility(showComposer ? View.VISIBLE : View.GONE);
         mStop.setVisibility(showComposer && running ? View.VISIBLE : View.GONE);
         mKeysButton.setActivated(mKeysWanted);
+        mActionsScroll.setVisibility(showComposer && mKeysWanted ? View.VISIBLE : View.GONE);
 
+        // The terminal key panel (Esc, Ctrl, arrows ...) only makes sense when the terminal itself takes the keys.
         ViewPager pager = mActivity.getTerminalToolbarViewPager();
         if (pager != null) {
-            pager.setVisibility(tui || mDirect || mKeysWanted ? View.VISIBLE : View.GONE);
+            pager.setVisibility(tui || mDirect ? View.VISIBLE : View.GONE);
         }
 
         TerminalView terminalView = mActivity.getTerminalView();
@@ -268,6 +300,16 @@ public final class Md3Composer {
         mEdit.setSelection(from + s.length());
     }
 
+    private void moveCaret(int delta) {
+        int len = mEdit.getText().length();
+        int pos = Math.max(0, mEdit.getSelectionEnd()) + delta;
+        mEdit.setSelection(Math.max(0, Math.min(len, pos)));
+    }
+
+    private void caretTo(boolean end) {
+        mEdit.setSelection(end ? mEdit.getText().length() : 0);
+    }
+
     private void pasteFromClipboard() {
         ClipboardManager cm = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData data = cm == null ? null : cm.getPrimaryClip();
@@ -298,6 +340,87 @@ public final class Md3Composer {
             mHistPos--;
         }
         setText(mHistPos == -1 ? mDraft : items.get(mHistPos));
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Tab completion (commands, files, folders)
+    // ------------------------------------------------------------------------------------------
+
+    private File shellCwd() {
+        try {
+            TerminalSession s = mActivity.getCurrentSession();
+            if (s != null && s.getPid() > 0) {
+                File f = new File("/proc/" + s.getPid() + "/cwd").getCanonicalFile();
+                if (f.isDirectory()) return f;
+            }
+        } catch (Throwable ignored) {
+        }
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
+    }
+
+    private void complete(View anchor) {
+        try {
+            Editable ed = mEdit.getText();
+            int caret = mEdit.getSelectionEnd();
+            if (caret < 0 || caret > ed.length()) caret = ed.length();
+            String text = ed.toString();
+            final int start = Md3Complete.wordStart(text, caret);
+            final int end = caret;
+            String word = Md3Complete.unescape(text.substring(start, end));
+            List<String> list = Md3Complete.candidates(shellCwd(), word, Md3Complete.isCommandPosition(text, start));
+            if (list.isEmpty()) {
+                Toast.makeText(mActivity, R.string.md3_no_matches, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (list.size() == 1) {
+                String only = list.get(0);
+                replaceWord(start, end, only, !only.endsWith("/"));
+                return;
+            }
+            String common = Md3Complete.commonPrefix(list);
+            int newEnd = end;
+            if (common.length() > word.length()) newEnd = replaceWord(start, end, common, false);
+            showCandidates(anchor, list, start, newEnd);
+        } catch (Throwable t) {
+            Toast.makeText(mActivity, R.string.md3_no_matches, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Replaces [start, end) with the escaped {@code plain}; returns the new end of the word. */
+    private int replaceWord(int start, int end, String plain, boolean addSpace) {
+        String ins = Md3Complete.escape(plain) + (addSpace ? " " : "");
+        mEdit.getText().replace(start, end, ins);
+        int pos = start + ins.length();
+        mEdit.setSelection(pos);
+        return start + Md3Complete.escape(plain).length();
+    }
+
+    private void showCandidates(View anchor, final List<String> list, final int start, final int end) {
+        PopupMenu menu = new PopupMenu(mActivity, anchor, Gravity.START);
+        Menu m = menu.getMenu();
+        int n = Math.min(list.size(), 40);
+        for (int i = 0; i < n; i++) {
+            String c = list.get(i);
+            boolean dir = c.endsWith("/");
+            String body = dir ? c.substring(0, c.length() - 1) : c;
+            int cut = body.lastIndexOf('/');
+            String shown = (cut >= 0 ? body.substring(cut + 1) : body) + (dir ? "/" : "");
+            m.add(Menu.NONE, i, i, shown);
+        }
+        menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(android.view.MenuItem item) {
+                try {
+                    int s = Math.min(start, mEdit.getText().length());
+                    int e = Math.min(end, mEdit.getText().length());
+                    String pick = list.get(item.getItemId());
+                    replaceWord(s, e, pick, !pick.endsWith("/"));
+                } catch (Throwable ignored) {
+                }
+                return true;
+            }
+        });
+        menu.show();
     }
 
     // ------------------------------------------------------------------------------------------
@@ -339,9 +462,13 @@ public final class Md3Composer {
         mActivity.getTerminalView().onScreenUpdated();
     }
 
-    private void stop() {
+    private void sendKey(String data) {
         TerminalSession session = mActivity.getCurrentSession();
-        if (session != null) session.write("\u0003");
+        if (session != null) session.write(data);
+    }
+
+    private void stop() {
+        sendKey("\u0003");
     }
 
     // ------------------------------------------------------------------------------------------
@@ -416,11 +543,9 @@ public final class Md3Composer {
                     case MENU_RERUN:
                         Md3Actions.rerunLast(mActivity);
                         return true;
-                    case MENU_CLEAR: {
-                        TerminalSession s = mActivity.getCurrentSession();
-                        if (s != null) s.write("\f");
+                    case MENU_CLEAR:
+                        sendKey("\f");
                         return true;
-                    }
                     case MENU_DIRECT:
                         mDirect = !mDirect;
                         if (mDirect) Toast.makeText(mActivity, R.string.md3_direct_on, Toast.LENGTH_LONG).show();
@@ -437,30 +562,216 @@ public final class Md3Composer {
         menu.show();
     }
 
-    private void buildSymbolStrip(LinearLayout row) {
-        final float dp = mActivity.getResources().getDisplayMetrics().density;
+    // ------------------------------------------------------------------------------------------
+    // Strips
+    // ------------------------------------------------------------------------------------------
+
+    private int dp(float v) {
+        return Math.round(v * mDp);
+    }
+
+    /** Repeats the action while the chip is held (cursor keys). */
+    private final class Repeater implements View.OnTouchListener {
+        private final Runnable mAction;
+        private View mView;
+        private final Runnable mTick = new Runnable() {
+            @Override
+            public void run() {
+                if (mView == null) return;
+                mAction.run();
+                mHandler.postDelayed(this, 55);
+            }
+        };
+
+        Repeater(Runnable action) {
+            mAction = action;
+        }
+
+        @Override
+        public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    mView = v;
+                    v.setPressed(true);
+                    mAction.run();
+                    mHandler.postDelayed(mTick, 380);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.setPressed(false);
+                    mHandler.removeCallbacks(mTick);
+                    mView = null;
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+
+    private TextView chip(LinearLayout row, CharSequence label, int iconRes, float textSp, boolean mono) {
+        TextView chip = new TextView(mActivity);
+        chip.setText(label == null ? "" : label);
+        if (mono) chip.setTypeface(Md3Fonts.regular(mActivity));
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
+        chip.setTextColor(ContextCompat.getColor(mActivity, R.color.md3_on_surface));
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackgroundResource(R.drawable.md3_chip_bg);
+        chip.setMinWidth(dp(40));
+        chip.setMinHeight(dp(34));
+        chip.setClickable(true);
+        chip.setFocusable(false);
+        if (label != null) chip.setContentDescription(label);
+        if (iconRes != 0) {
+            Drawable d = ContextCompat.getDrawable(mActivity, iconRes);
+            if (d != null) {
+                d = d.mutate();
+                d.setTint(ContextCompat.getColor(mActivity, R.color.md3_on_surface_variant));
+                d.setBounds(0, 0, dp(18), dp(18));
+                chip.setCompoundDrawablesRelative(d, null, null, null);
+                if (label != null && label.length() > 0) chip.setCompoundDrawablePadding(dp(6));
+            }
+        }
+        int ph = dp(label != null && label.length() > 1 || iconRes != 0 && label != null && label.length() > 0 ? 12 : 6);
+        chip.setPadding(ph, 0, ph, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        row.addView(chip, lp);
+        return chip;
+    }
+
+    private void divider(LinearLayout row) {
+        View v = new View(mActivity);
+        v.setBackgroundColor(ContextCompat.getColor(mActivity, R.color.md3_outline_variant));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(1), dp(20));
+        lp.setMargins(dp(6), 0, dp(6), 0);
+        row.addView(v, lp);
+    }
+
+    private void onClick(View v, final Runnable r) {
+        v.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                r.run();
+            }
+        });
+    }
+
+    /** Typing strip above the box: Tab completion, cursor keys, symbols. */
+    private void buildTypingStrip(LinearLayout row) {
+        final TextView tab = chip(row, mActivity.getString(R.string.md3_key_tab), 0, 14f, false);
+        tab.setMinWidth(dp(52));
+        onClick(tab, new Runnable() {
+            @Override
+            public void run() {
+                complete(tab);
+            }
+        });
+
+        TextView left = chip(row, null, R.drawable.ic_md3_key_left, 14f, false);
+        left.setContentDescription(mActivity.getString(R.string.md3_key_left));
+        left.setOnTouchListener(new Repeater(new Runnable() {
+            @Override
+            public void run() {
+                moveCaret(-1);
+            }
+        }));
+        TextView right = chip(row, null, R.drawable.ic_md3_key_right, 14f, false);
+        right.setContentDescription(mActivity.getString(R.string.md3_key_right));
+        right.setOnTouchListener(new Repeater(new Runnable() {
+            @Override
+            public void run() {
+                moveCaret(1);
+            }
+        }));
+        divider(row);
+
         for (final String symbol : SYMBOLS) {
-            TextView chip = new TextView(mActivity);
-            chip.setText(symbol);
-            chip.setTypeface(Md3Fonts.regular(mActivity));
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-            chip.setTextColor(ContextCompat.getColor(mActivity, R.color.md3_on_surface));
-            chip.setGravity(Gravity.CENTER);
-            chip.setBackgroundResource(R.drawable.md3_chip_bg);
-            chip.setMinWidth(Math.round(40 * dp));
-            chip.setMinHeight(Math.round(32 * dp));
-            chip.setClickable(true);
-            chip.setContentDescription(symbol);
-            chip.setOnClickListener(new View.OnClickListener() {
+            TextView c = chip(row, symbol, 0, 16f, true);
+            onClick(c, new Runnable() {
                 @Override
-                public void onClick(View v) {
+                public void run() {
                     insert(symbol);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            int m = Math.round(3 * dp);
-            lp.setMargins(m, 0, m, 0);
-            row.addView(chip, lp);
         }
+    }
+
+    /** Second strip (keyboard button): control keys, text editing, quick actions. */
+    private void buildActionStrip(LinearLayout row) {
+        action(row, "Ctrl+C", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\u0003");
+            }
+        });
+        action(row, "Ctrl+D", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\u0004");
+            }
+        });
+        action(row, "Ctrl+Z", 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\u001a");
+            }
+        });
+        divider(row);
+        action(row, mActivity.getString(R.string.md3_key_home), 0, new Runnable() {
+            @Override
+            public void run() {
+                caretTo(false);
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_end), 0, new Runnable() {
+            @Override
+            public void run() {
+                caretTo(true);
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_select_all), 0, new Runnable() {
+            @Override
+            public void run() {
+                mEdit.requestFocus();
+                mEdit.selectAll();
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_clear_text), R.drawable.ic_md3_key_clear, new Runnable() {
+            @Override
+            public void run() {
+                setText("");
+            }
+        });
+        divider(row);
+        action(row, mActivity.getString(R.string.md3_key_history), R.drawable.ic_md3_key_history, new Runnable() {
+            @Override
+            public void run() {
+                Md3History.show(mActivity);
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_copy_output), R.drawable.ic_md3_key_copy, new Runnable() {
+            @Override
+            public void run() {
+                Md3Actions.copyLastOutput(mActivity);
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_rerun), R.drawable.ic_md3_key_rerun, new Runnable() {
+            @Override
+            public void run() {
+                Md3Actions.rerunLast(mActivity);
+            }
+        });
+        action(row, mActivity.getString(R.string.md3_key_clear_screen), 0, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\f");
+            }
+        });
+    }
+
+    private void action(LinearLayout row, CharSequence label, int icon, Runnable r) {
+        TextView c = chip(row, label, icon, 13f, false);
+        c.setMinHeight(dp(38));
+        onClick(c, r);
     }
 }

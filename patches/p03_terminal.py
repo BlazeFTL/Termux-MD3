@@ -29,6 +29,8 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
     private boolean mBlocksEnabled = false;
     private boolean mAtPrompt = false;
     private String mLastCommand;
+    /** True between "command started" and the first output: the row under the command stays an empty gap. */
+    private boolean mSpacerPending = false;
 
     public boolean areBlocksEnabled() {
         return mBlocksEnabled;
@@ -51,10 +53,22 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
         mScreen.setBlock(mCursorRow, mBlockMode, mBlockSeq);
     }
 
+    /** First output after a command: move one row down so the empty row stays as the gap above the output card. */
+    private void md3ResolveSpacer() {
+        if (!mSpacerPending) return;
+        mSpacerPending = false;
+        if (!mBlocksEnabled || mBlockMode != BLOCK_OUTPUT || mScreen != mMainBuffer) return;
+        mAboutToAutoWrap = false;
+        mCursorCol = 0;
+        md3DoLinefeed();
+        md3TagCursorRow();
+    }
+
     private void md3HandleShellMark(String param) {
         if (param == null || param.isEmpty() || mScreen != mMainBuffer) return;
         switch (param.charAt(0)) {
             case 'A':
+                mSpacerPending = false;
                 mBlocksEnabled = true;
                 mBlockSeq++;
                 mBlockMode = BLOCK_COMMAND;
@@ -73,10 +87,18 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
                 md3CaptureCommand();
                 mAtPrompt = false;
                 mBlockMode = BLOCK_OUTPUT;
-                md3TagCursorRow();
+                if (mCursorCol == 0) {
+                    // Keep the row under the typed command empty: it is the gap between the command card and the
+                    // output card. The output card starts one row lower, when the first output arrives.
+                    mScreen.setBlock(mCursorRow, BLOCK_NONE, 0);
+                    mSpacerPending = true;
+                } else {
+                    md3TagCursorRow();
+                }
                 break;
             case 'D': {
                 if (!mBlocksEnabled) break;
+                mSpacerPending = false;
                 int code = 0;
                 int semi = param.indexOf(';');
                 if (semi >= 0) {
@@ -226,6 +248,7 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
     // ================================================================================
 
     private void doLinefeed() {
+        md3ResolveSpacer();
         md3DoLinefeed();
         md3TagCursorRow();
     }
@@ -237,6 +260,8 @@ RENDER_FIELDS = '''    // ---- MD3 cards (configured by the app at startup) ----
     public static int sPadLeft = 0;
     public static int sPadRight = 0;
     public static int sPadTop = 0;
+    /** Extra pixels added to every row; the text is centred in the row so cards get breathing room. */
+    public static int sLineExtra = 0;
     /** True while the app's input box owns typing: the idle prompt row gets no card and no cursor. */
     public static boolean sHideIdlePrompt = false;
     public static int sCmdFill = 0xFFE2E0FF;
@@ -383,7 +408,7 @@ def run():
     sub(e, "    private void doLinefeed() {\n        boolean belowScrollingRegion",
         EMU_BLOCK + "    private void md3DoLinefeed() {\n        boolean belowScrollingRegion")
     sub(e, "        mScreen.setChar(column, mCursorRow, codePoint, getStyle());\n",
-        "        md3TagCursorRow();\n        mScreen.setChar(column, mCursorRow, codePoint, getStyle());\n")
+        "        md3ResolveSpacer();\n        md3TagCursorRow();\n        mScreen.setChar(column, mCursorRow, codePoint, getStyle());\n")
     sub(e, "            case 0: // Change icon name and window title to T.\n",
         "            case 133: // Shell integration marks (prompt/command/output), used for MD3 cards.\n"
         "                md3HandleShellMark(textParameter);\n"
@@ -405,6 +430,13 @@ def run():
     sub(r, "        final boolean cursorVisible = mEmulator.shouldCursorBeVisible();\n",
         "        final boolean cursorVisible = mEmulator.shouldCursorBeVisible()\n"
         "            && !(sHideIdlePrompt && mEmulator.isAtPrompt() && !mEmulator.isAlternateBufferActive());\n")
+
+    sub(r, "        mFontLineSpacing = (int) Math.ceil(mTextPaint.getFontSpacing());\n",
+        "        mFontLineSpacing = (int) Math.ceil(mTextPaint.getFontSpacing()) + sLineExtra;\n")
+    sub(r, "canvas.drawTextRun(text, startCharIndex, runWidthChars, startCharIndex, runWidthChars, left, y - mFontLineSpacingAndAscent, false, mTextPaint);",
+        "canvas.drawTextRun(text, startCharIndex, runWidthChars, startCharIndex, runWidthChars, left, y - mFontLineSpacingAndAscent + sLineExtra / 2f, false, mTextPaint);")
+    sub(r, "canvas.drawText(text, startCharIndex, runWidthChars, left, y - mFontLineSpacingAndAscent, mTextPaint);",
+        "canvas.drawText(text, startCharIndex, runWidthChars, left, y - mFontLineSpacingAndAscent + sLineExtra / 2f, mTextPaint);")
 
     # ---- TerminalView: horizontal padding ----
     v = VIEW + "TerminalView.java"

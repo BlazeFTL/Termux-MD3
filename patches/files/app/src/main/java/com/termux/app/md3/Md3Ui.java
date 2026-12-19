@@ -33,6 +33,7 @@ public final class Md3Ui {
         TerminalRenderer.sCardExt = r.getDimension(R.dimen.md3_card_ext);
         TerminalRenderer.sCardStroke = r.getDimension(R.dimen.md3_card_stroke);
         TerminalRenderer.sPadTop = Math.round(r.getDimension(R.dimen.md3_pad_top));
+        TerminalRenderer.sLineExtra = Math.round(r.getDimension(R.dimen.md3_line_extra));
         TerminalRenderer.sCmdFill = ContextCompat.getColor(context, R.color.md3_primary_container);
         TerminalRenderer.sCmdStroke = 0;
         TerminalRenderer.sOutFill = ContextCompat.getColor(context, R.color.md3_surface_lowest);

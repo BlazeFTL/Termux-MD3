@@ -4,7 +4,8 @@
     <dimen name="md3_card_padding">10dp</dimen>
     <dimen name="md3_card_radius">18dp</dimen>
     <dimen name="md3_card_gap">6dp</dimen>
-    <dimen name="md3_card_ext">7dp</dimen>
+    <dimen name="md3_card_ext">6dp</dimen>
     <dimen name="md3_card_stroke">1dp</dimen>
     <dimen name="md3_pad_top">12dp</dimen>
+    <dimen name="md3_line_extra">4dp</dimen>
 </resources>

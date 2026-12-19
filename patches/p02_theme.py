@@ -131,12 +131,18 @@ def run():
         sub(cs, old, new)
     sub(cs, "0xffffffff, 0xff000000, 0xffffffff};", "0xff231f1c, 0xfff8f5f2, 0xffd93d60};")
 
-    # extra keys: classic key panel. Hidden behind the composer; shown for vim/nano/htop or via the keyboard button.
+    # extra keys: terminal key panel, only shown for full-screen programs (vim/nano/htop) and "Direct input".
+    # Phone layout: arrows as a block, Esc/Tab/Ctrl/Alt on top, ^C ^X ^D as one tap, paging keys on the right.
     pc = "termux-shared/src/main/java/com/termux/shared/termux/settings/properties/TermuxPropertyConstants.java"
     sub(pc, "DEFAULT_IVALUE_EXTRA_KEYS = \"[['ESC','/',{key: '-', popup: '|'},'HOME','UP','END','PGUP'], ['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]\"; // Double row",
-        "DEFAULT_IVALUE_EXTRA_KEYS = \"[[{key: 'ESC', display: 'Esc'},{key: 'CTRL', display: 'Ctrl'},{key: 'ALT', display: 'Alt'},'TAB',{key: 'HOME', display: 'Home'},{key: 'END', display: 'End'},{key: 'PGUP', display: 'PgUp'}],\"\n"
-        "            + \"['LEFT','UP','DOWN','RIGHT','/','-',{key: 'PGDN', display: 'PgDn'}]]\"; // MD3 terminal keys")
+        "DEFAULT_IVALUE_EXTRA_KEYS = \"[[{key: 'ESC', display: 'Esc'},'TAB',{key: 'CTRL', display: 'Ctrl'},{key: 'ALT', display: 'Alt'},'UP',{key: 'HOME', display: 'Home'},{key: 'PGUP', display: 'PgUp'}],\"\n"
+        "            + \"[{macro: 'CTRL c', display: '^C'},{macro: 'CTRL x', display: '^X'},{macro: 'CTRL d', display: '^D'},'LEFT','DOWN','RIGHT',{key: 'PGDN', display: 'PgDn'}]]\"; // MD3 terminal keys")
     sub(pc, "DEFAULT_IVALUE_TERMINAL_MARGIN_HORIZONTAL = 3;", "DEFAULT_IVALUE_TERMINAL_MARGIN_HORIZONTAL = 0;")
+
+    # labels keep their own case (the property default "all caps" is applied over the view default at runtime)
+    sub("termux-shared/src/main/java/com/termux/shared/termux/settings/properties/TermuxSharedProperties.java",
+        "        return (boolean) getInternalPropertyValue(TermuxPropertyConstants.KEY_EXTRA_KEYS_TEXT_ALL_CAPS, true);\n",
+        "        return false; // MD3: key labels keep their own case\n")
 
     ek = "termux-shared/src/main/java/com/termux/shared/termux/extrakeys/ExtraKeysView.java"
     sub(ek, "protected boolean mButtonTextAllCaps = true;", "protected boolean mButtonTextAllCaps = false;")
@@ -145,6 +151,10 @@ def run():
         "                button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);\n"
         "                button.setInsetTop(0);\n"
         "                button.setInsetBottom(0);\n"
+        "                button.setMinWidth(0);\n"
+        "                button.setMinimumWidth(0);\n"
+        "                button.setMinHeight(0);\n"
+        "                button.setMinimumHeight(0);\n"
         "                md3SetKeyBg(button, mButtonBackgroundColor);\n"
         "                md3ApplyIcon(button, buttonInfo.getKey());\n")
     sub(ek, "view.setBackgroundColor(mButtonActiveBackgroundColor);", "md3SetKeyBg(view, mButtonActiveBackgroundColor);", count=0)
@@ -157,10 +167,19 @@ def run():
         "    private void md3SetKeyBg(View v, int color) {\n"
         "        final float dp = getResources().getDisplayMetrics().density;\n"
         "        final boolean active = color == mButtonActiveBackgroundColor && color != mButtonBackgroundColor;\n"
+        "        final int stroke = active ? 0xFFD93D60 : 0xFFE4DDD7;\n"
+        "        if (v instanceof MaterialButton) {\n"
+        "            MaterialButton b = (MaterialButton) v;\n"
+        "            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));\n"
+        "            b.setCornerRadius(Math.round(dp * 14f));\n"
+        "            b.setStrokeWidth(Math.round(dp));\n"
+        "            b.setStrokeColor(android.content.res.ColorStateList.valueOf(stroke));\n"
+        "            return;\n"
+        "        }\n"
         "        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();\n"
         "        d.setColor(color);\n"
         "        d.setCornerRadius(dp * 14f);\n"
-        "        d.setStroke(Math.round(dp), active ? 0xFFD93D60 : 0xFFE4DDD7);\n"
+        "        d.setStroke(Math.round(dp), stroke);\n"
         "        v.setBackground(d);\n"
         "    }\n\n"
         "    /** Icon-only keys: arrows, Tab and the MD3 action keys. */\n"

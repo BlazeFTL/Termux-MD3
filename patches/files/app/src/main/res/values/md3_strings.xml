@@ -40,4 +40,16 @@
     <string name="md3_menu_setup">Permissions</string>
     <string name="md3_clipboard_empty">Clipboard is empty</string>
     <string name="md3_direct_on">Direct input on. Open More to switch back.</string>
+    <string name="md3_key_tab">Tab</string>
+    <string name="md3_key_left">Cursor left</string>
+    <string name="md3_key_right">Cursor right</string>
+    <string name="md3_key_home">Start</string>
+    <string name="md3_key_end">End</string>
+    <string name="md3_key_select_all">Select all</string>
+    <string name="md3_key_clear_text">Clear text</string>
+    <string name="md3_key_copy_output">Copy output</string>
+    <string name="md3_key_rerun">Run again</string>
+    <string name="md3_key_clear_screen">Clear screen</string>
+    <string name="md3_key_history">History</string>
+    <string name="md3_no_matches">No matches</string>
 </resources>

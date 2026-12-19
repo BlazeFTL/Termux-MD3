@@ -133,7 +133,7 @@
             <androidx.viewpager.widget.ViewPager
                 android:id="@+id/terminal_toolbar_view_pager"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:background="@color/md3_surface"
                 android:visibility="gone" />
         </LinearLayout>
