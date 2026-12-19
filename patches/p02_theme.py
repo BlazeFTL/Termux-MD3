@@ -89,7 +89,7 @@ STYLES = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColor">@color/md3_on_surface_variant</item>
     </style>
 
-    <style name="Md3.ComposerButton">
+    <style name="Md3.ComposerButton" parent="">
         <item name="android:layout_width">40dp</item>
         <item name="android:layout_height">40dp</item>
         <item name="android:background">@drawable/md3_icon_btn_bg</item>
