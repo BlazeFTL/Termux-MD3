@@ -181,6 +181,62 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
         return new int[]{top, bottom};
     }
 
+    /** Last column (inclusive) holding a printing character on {@code row}, or -1 for a blank row. */
+    public int getLastTextColumn(int row) {
+        TerminalRow r = mScreen.mLines[mScreen.externalToInternalRow(row)];
+        if (r == null) return -1;
+        char[] line = r.mText;
+        int used = r.getSpaceUsed();
+        int col = 0;
+        int last = -1;
+        for (int i = 0; i < used; ) {
+            char ch = line[i];
+            int cp = ch;
+            int n = 1;
+            if (Character.isHighSurrogate(ch) && i + 1 < used) {
+                cp = Character.toCodePoint(ch, line[i + 1]);
+                n = 2;
+            }
+            int w = WcWidth.width(cp);
+            if (w > 0 && cp != ' ') last = col + w - 1;
+            col += w;
+            i += n;
+        }
+        return last;
+    }
+
+    /** Printing column on {@code row} nearest to {@code col}, or -1 when the row has no text. */
+    public int snapToText(int row, int col) {
+        TerminalRow r = mScreen.mLines[mScreen.externalToInternalRow(row)];
+        if (r == null) return -1;
+        col = Math.max(0, Math.min(col, mColumns - 1));
+        char[] line = r.mText;
+        int used = r.getSpaceUsed();
+        int c = 0;
+        int best = -1;
+        int bestDist = Integer.MAX_VALUE;
+        for (int i = 0; i < used; ) {
+            char ch = line[i];
+            int cp = ch;
+            int n = 1;
+            if (Character.isHighSurrogate(ch) && i + 1 < used) {
+                cp = Character.toCodePoint(ch, line[i + 1]);
+                n = 2;
+            }
+            int w = WcWidth.width(cp);
+            if (w > 0 && cp != ' ') {
+                int d = col < c ? c - col : (col > c + w - 1 ? col - (c + w - 1) : 0);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = d == 0 ? col : (col < c ? c : c + w - 1);
+                }
+            }
+            c += w;
+            i += n;
+        }
+        return best;
+    }
+
     /** Selection {x1, y1, x2, y2} covering the card at {@code row}: typed command (no prompt) or whole output. */
     public int[] getBlockSelection(int row) {
         int[] range = getBlockRange(row);
@@ -200,7 +256,7 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
         }
         int y2 = range[1];
         while (y2 > y1 && mScreen.getSelectedText(0, y2, mColumns - 1, y2).isEmpty()) y2--;
-        return new int[]{x1, y1, mColumns - 1, y2};
+        return new int[]{x1, y1, Math.max(x1, getLastTextColumn(y2)), y2};
     }
 
     public String getBlockText(int row) {
