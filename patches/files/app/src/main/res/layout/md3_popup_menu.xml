@@ -12,10 +12,9 @@
         android:layout_height="wrap_content"
         android:background="@drawable/md3_popup_bg"
         android:elevation="8dp"
-        android:minWidth="264dp"
         android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
 
         <ScrollView
             android:layout_width="match_parent"

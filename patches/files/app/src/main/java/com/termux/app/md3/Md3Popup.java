@@ -2,6 +2,7 @@ package com.termux.app.md3;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -13,12 +14,12 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
-import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.termux.R;
 
 import java.util.ArrayList;
 
-/** Themed popup menu with an icon per row, optional switch rows and dividers. Opens above its anchor when there is no room below. */
+/** Themed popup menu with an icon per row, optional checkbox rows and dividers. Left-aligned to its anchor, opens above it when there is no room below. */
 public final class Md3Popup {
 
     private static final class Item {
@@ -73,7 +74,9 @@ public final class Md3Popup {
         final float dp = mActivity.getResources().getDisplayMetrics().density;
         LayoutInflater inflater = LayoutInflater.from(mActivity);
         View content = inflater.inflate(R.layout.md3_popup_menu, null, false);
+        View card = content.findViewById(R.id.md3_popup_card);
         LinearLayout list = content.findViewById(R.id.md3_popup_list);
+        int naturalW = 0;
 
         for (final Item item : mItems) {
             if (item.divider) {
@@ -87,26 +90,35 @@ public final class Md3Popup {
             View row = inflater.inflate(R.layout.md3_item_menu, list, false);
             ((ImageView) row.findViewById(R.id.md3_menu_icon)).setImageResource(item.icon);
             ((TextView) row.findViewById(R.id.md3_menu_label)).setText(item.label);
-            final MaterialSwitch sw = row.findViewById(R.id.md3_menu_switch);
+            final MaterialCheckBox box = row.findViewById(R.id.md3_menu_check);
             if (item.toggle) {
-                sw.setVisibility(View.VISIBLE);
-                sw.setChecked(item.checked);
+                box.setVisibility(View.VISIBLE);
+                box.setChecked(item.checked);
             }
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    if (item.toggle) sw.setChecked(!sw.isChecked());
+                    if (item.toggle) box.setChecked(!box.isChecked());
                     dismiss();
                     if (item.action != null) item.action.run();
                 }
             });
             list.addView(row);
+            row.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            naturalW = Math.max(naturalW, row.getMeasuredWidth());
         }
 
         DisplayMetrics dm = mActivity.getResources().getDisplayMetrics();
-        int maxW = dm.widthPixels - Math.round(16 * dp);
+        final int pad = content.getPaddingLeft();
+        int maxCardW = dm.widthPixels - 2 * pad - Math.round(16 * dp);
+        int cardW = Math.max(Math.round(160 * dp), Math.min(naturalW, maxCardW));
+        ViewGroup.LayoutParams clp = card.getLayoutParams();
+        clp.width = cardW;
+        card.setLayoutParams(clp);
+
         int maxH = Math.round(dm.heightPixels * 0.72f);
-        content.measure(View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST),
+        content.measure(View.MeasureSpec.makeMeasureSpec(cardW + 2 * pad, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST));
         int w = content.getMeasuredWidth();
         int h = content.getMeasuredHeight();
@@ -117,13 +129,11 @@ public final class Md3Popup {
         mWindow.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
 
         int[] loc = new int[2];
-        anchor.getLocationInWindow(loc);
-        int shadow = Math.round(12 * dp); // transparent margin around the card for its shadow
-        int x = loc[0] + anchor.getWidth() - w + shadow;
-        x = Math.max(0, Math.min(x, dm.widthPixels - w));
-        int y = loc[1] - h + shadow - Math.round(4 * dp);
-        if (y < 0) y = loc[1] + anchor.getHeight() - shadow + Math.round(4 * dp);
-        mWindow.showAtLocation(anchor.getRootView(), Gravity.NO_GRAVITY, x, y);
+        anchor.getLocationOnScreen(loc);
+        Rect frame = new Rect();
+        anchor.getWindowVisibleDisplayFrame(frame);
+        boolean fitsBelow = loc[1] + anchor.getHeight() - pad + h <= frame.bottom;
+        mWindow.showAsDropDown(anchor, -pad, fitsBelow ? -pad : pad, Gravity.START);
     }
 
     private void dismiss() {
