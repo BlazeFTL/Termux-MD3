@@ -13,8 +13,8 @@
     android:paddingTop="0dp"
     android:paddingEnd="16dp"
     android:paddingBottom="0dp"
-    android:textColor="@color/md3_on_surface"
-    android:textColorHighlight="@color/md3_primary_container"
-    android:textColorHint="@color/md3_outline"
+    android:textColor="?attr/colorOnSurface"
+    android:textColorHighlight="?attr/colorPrimaryContainer"
+    android:textColorHint="?attr/colorOutline"
     android:textCursorDrawable="@null"
     tools:ignore="LabelFor" />

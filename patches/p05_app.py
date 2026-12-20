@@ -46,7 +46,7 @@ def run():
         "        if (sessionRunning || sessionAtRow.getExitStatus() == 0) {\n"
         "            sessionTitleView.setTextColor(ContextCompat.getColorStateList(mActivity, R.color.md3_session_text));\n"
         "        } else {\n"
-        "            sessionTitleView.setTextColor(ContextCompat.getColor(mActivity, R.color.md3_error));\n"
+        "            sessionTitleView.setTextColor(com.termux.app.md3.Md3Theme.color(mActivity, com.google.android.material.R.attr.colorError));\n"
         "        }\n")
     sub(LIST, 'String numberPart = "[" + (position + 1) + "] ";',
         'String numberPart = "Session " + (position + 1) + (TextUtils.isEmpty(name) ? "" : " \\u00b7 ");')

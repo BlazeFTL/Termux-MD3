@@ -30,7 +30,7 @@
             android:focusable="true"
             android:padding="8dp"
             android:text="@string/md3_history_clear"
-            android:textColor="@color/md3_primary"
+            android:textColor="?attr/colorPrimary"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -49,8 +49,8 @@
         android:maxLines="1"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:textColor="@color/md3_on_surface"
-        android:textColorHint="@color/md3_outline"
+        android:textColor="?attr/colorOnSurface"
+        android:textColorHint="?attr/colorOutline"
         android:textSize="15sp" />
 
     <ListView

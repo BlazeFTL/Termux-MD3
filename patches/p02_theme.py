@@ -82,20 +82,20 @@ STYLES = """<?xml version="1.0" encoding="utf-8"?>
     </style>
 
     <style name="Md3.Sheet.Title" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textColor">@color/md3_on_surface</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <style name="Md3.Sheet.Body" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:textColor">@color/md3_on_surface_variant</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
     <style name="Md3.ComposerButton" parent="">
-        <item name="android:layout_width">40dp</item>
-        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_width">38dp</item>
+        <item name="android:layout_height">38dp</item>
         <item name="android:background">@drawable/md3_icon_btn_bg</item>
         <item name="android:padding">9dp</item>
         <item name="android:scaleType">centerInside</item>
-        <item name="android:tint">@color/md3_on_surface_variant</item>
+        <item name="android:tint">?attr/colorOnSurfaceVariant</item>
     </style>
 
 </resources>
@@ -167,7 +167,7 @@ def run():
         "    private void md3SetKeyBg(View v, int color) {\n"
         "        final float dp = getResources().getDisplayMetrics().density;\n"
         "        final boolean active = color == mButtonActiveBackgroundColor && color != mButtonBackgroundColor;\n"
-        "        final int stroke = active ? 0xFFD93D60 : 0xFFE4DDD7;\n"
+        "        final int stroke = com.google.android.material.color.MaterialColors.getColor(this, active ? com.google.android.material.R.attr.colorPrimary : com.google.android.material.R.attr.colorOutlineVariant, active ? 0xFFD93D60 : 0xFFE4DDD7);\n"
         "        if (v instanceof MaterialButton) {\n"
         "            MaterialButton b = (MaterialButton) v;\n"
         "            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));\n"

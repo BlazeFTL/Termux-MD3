@@ -18,7 +18,7 @@
             android:id="@+id/md3_setup_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/md3_on_surface"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="16sp"
             android:textStyle="bold" />
 

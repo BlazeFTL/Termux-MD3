@@ -90,9 +90,9 @@
             android:paddingEnd="18dp"
             android:paddingBottom="6dp"
             android:scrollbars="vertical"
-            android:textColor="@color/md3_on_surface"
-            android:textColorHighlight="@color/md3_primary_container"
-            android:textColorHint="@color/md3_outline"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHighlight="?attr/colorPrimaryContainer"
+            android:textColorHint="?attr/colorOutline"
             android:textSize="15sp"
             tools:ignore="LabelFor" />
 
@@ -110,6 +110,12 @@
                 style="@style/Md3.ComposerButton"
                 android:contentDescription="@string/md3_paste"
                 android:src="@drawable/ic_md3c_paste" />
+
+            <ImageButton
+                android:id="@+id/md3_btn_copy"
+                style="@style/Md3.ComposerButton"
+                android:contentDescription="@string/md3_menu_copy_output"
+                android:src="@drawable/ic_md3c_copy" />
 
             <ImageButton
                 android:id="@+id/md3_btn_up"
@@ -142,15 +148,15 @@
 
             <ImageButton
                 android:id="@+id/md3_btn_stop"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/md3_stop_bg"
                 android:contentDescription="@string/md3_stop"
                 android:padding="9dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_md3c_stop"
-                android:tint="@color/md3_error"
+                android:tint="?attr/colorError"
                 android:visibility="gone" />
 
             <ImageButton
@@ -162,7 +168,7 @@
                 android:padding="10dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_md3c_send"
-                android:tint="@color/md3_on_primary" />
+                android:tint="?attr/colorOnPrimary" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

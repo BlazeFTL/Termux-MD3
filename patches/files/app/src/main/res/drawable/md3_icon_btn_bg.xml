@@ -4,7 +4,7 @@
         <ripple android:color="?attr/colorControlHighlight">
             <item>
                 <shape android:shape="oval">
-                    <solid android:color="@color/md3_primary_container" />
+                    <solid android:color="?attr/colorPrimaryContainer" />
                 </shape>
             </item>
         </ripple>

@@ -22,6 +22,9 @@ MODULES = [
     "p07_composer",   # chat-style input box (send button, history, symbols), keyboard routing
     "p08_bootstrap",  # re-install bootstrap when $PREFIX has no shell (stray files / interrupted install)
     "p09_selection",  # long-press select: no empty space, one card at a time, MD3 highlight and handles
+    "p10_themes",     # color themes (overlays, terminal colors follow the theme)
+    "p11_settings",   # settings: MD3 rows, Theme row, BlazeFTL About
+    "p12_menu",       # 3-dot menu: file / folder picker result
 ]
 
 if __name__ == "__main__":

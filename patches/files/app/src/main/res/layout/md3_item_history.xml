@@ -19,7 +19,7 @@
         android:paddingTop="8dp"
         android:paddingEnd="8dp"
         android:paddingBottom="8dp"
-        android:textColor="@color/md3_on_surface"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="13sp" />
 
     <ImageButton
@@ -28,7 +28,8 @@
         android:layout_height="44dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/md3_copy"
-        android:src="@drawable/ic_md3_copy" />
+        android:src="@drawable/ic_md3_copy"
+        android:tint="?attr/colorOnSurfaceVariant" />
 
     <ImageButton
         android:id="@+id/md3_history_edit"
@@ -36,7 +37,8 @@
         android:layout_height="44dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/md3_edit_command"
-        android:src="@drawable/ic_md3_edit" />
+        android:src="@drawable/ic_md3_edit"
+        android:tint="?attr/colorOnSurfaceVariant" />
 
     <ImageButton
         android:id="@+id/md3_history_run"
@@ -44,5 +46,6 @@
         android:layout_height="44dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/md3_run_command"
-        android:src="@drawable/ic_md3_play" />
+        android:src="@drawable/ic_md3_play"
+        android:tint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

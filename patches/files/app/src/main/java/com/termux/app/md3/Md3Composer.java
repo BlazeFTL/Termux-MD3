@@ -504,6 +504,12 @@ public final class Md3Composer {
                 pasteFromClipboard();
             }
         });
+        mRoot.findViewById(R.id.md3_btn_copy).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Md3Actions.copyLastOutput(mActivity);
+            }
+        });
         mRoot.findViewById(R.id.md3_btn_up).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -533,44 +539,80 @@ public final class Md3Composer {
     }
 
     private void showMore(View anchor) {
-        PopupMenu menu = new PopupMenu(mActivity, anchor, Gravity.START);
-        Menu m = menu.getMenu();
-        m.add(Menu.NONE, MENU_HISTORY, 1, R.string.md3_menu_history);
-        m.add(Menu.NONE, MENU_COPY_OUTPUT, 2, R.string.md3_menu_copy_output);
-        m.add(Menu.NONE, MENU_RERUN, 3, R.string.md3_menu_rerun);
-        m.add(Menu.NONE, MENU_CLEAR, 4, R.string.md3_menu_clear);
-        m.add(Menu.NONE, MENU_DIRECT, 5, R.string.md3_menu_direct).setCheckable(true).setChecked(mDirect);
-        m.add(Menu.NONE, MENU_SETUP, 6, R.string.md3_menu_setup);
-        menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+        Md3Popup menu = Md3Popup.with(mActivity);
+        menu.add(R.drawable.ic_md3m_history, R.string.md3_menu_history, new Runnable() {
             @Override
-            public boolean onMenuItemClick(android.view.MenuItem item) {
-                switch (item.getItemId()) {
-                    case MENU_HISTORY:
-                        Md3History.show(mActivity);
-                        return true;
-                    case MENU_COPY_OUTPUT:
-                        Md3Actions.copyLastOutput(mActivity);
-                        return true;
-                    case MENU_RERUN:
-                        Md3Actions.rerunLast(mActivity);
-                        return true;
-                    case MENU_CLEAR:
-                        sendKey("\f");
-                        return true;
-                    case MENU_DIRECT:
-                        mDirect = !mDirect;
-                        if (mDirect) Toast.makeText(mActivity, R.string.md3_direct_on, Toast.LENGTH_LONG).show();
-                        refresh();
-                        return true;
-                    case MENU_SETUP:
-                        Md3SetupSheet.show(mActivity);
-                        return true;
-                    default:
-                        return false;
-                }
+            public void run() {
+                Md3History.show(mActivity);
             }
         });
-        menu.show();
+        menu.add(R.drawable.ic_md3m_copy, R.string.md3_menu_copy_output, new Runnable() {
+            @Override
+            public void run() {
+                Md3Actions.copyLastOutput(mActivity);
+            }
+        });
+        menu.add(R.drawable.ic_md3m_replay, R.string.md3_menu_rerun, new Runnable() {
+            @Override
+            public void run() {
+                Md3Actions.rerunLast(mActivity);
+            }
+        });
+        menu.add(R.drawable.ic_md3m_sweep, R.string.md3_menu_clear, new Runnable() {
+            @Override
+            public void run() {
+                sendKey("\f");
+            }
+        });
+        menu.divider();
+        menu.add(R.drawable.ic_md3m_file, R.string.md3_menu_select_file, new Runnable() {
+            @Override
+            public void run() {
+                Md3Picker.pickFile(mActivity);
+            }
+        });
+        menu.add(R.drawable.ic_md3m_folder, R.string.md3_menu_select_folder, new Runnable() {
+            @Override
+            public void run() {
+                Md3Picker.pickFolder(mActivity);
+            }
+        });
+        menu.divider();
+        menu.addToggle(R.drawable.ic_md3m_keyboard, R.string.md3_menu_direct, mDirect, new Runnable() {
+            @Override
+            public void run() {
+                mDirect = !mDirect;
+                if (mDirect) Toast.makeText(mActivity, R.string.md3_direct_on, Toast.LENGTH_LONG).show();
+                refresh();
+            }
+        });
+        menu.add(R.drawable.ic_md3m_shield, R.string.md3_menu_setup, new Runnable() {
+            @Override
+            public void run() {
+                Md3SetupSheet.show(mActivity);
+            }
+        });
+        menu.show(anchor);
+    }
+
+    /** A file or folder was chosen in the system file explorer: its path goes into the command box. */
+    public static void onPicked(String path) {
+        Md3Composer c = sCurrent;
+        if (c != null) c.insertPath(path);
+    }
+
+    private void insertPath(String path) {
+        String text = Md3Picker.shellQuote(path);
+        if (!sOwnsInput) {
+            // Direct input / full-screen program: the terminal itself takes the text.
+            sendKey(text);
+            return;
+        }
+        android.text.Editable ed = mEdit.getText();
+        int caret = Math.max(0, mEdit.getSelectionStart());
+        if (caret > 0 && caret <= ed.length() && !Character.isWhitespace(ed.charAt(caret - 1))) text = " " + text;
+        mEdit.requestFocus();
+        insert(text);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -624,7 +666,7 @@ public final class Md3Composer {
         chip.setText(label == null ? "" : label);
         if (mono) chip.setTypeface(Md3Fonts.regular(mActivity));
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
-        chip.setTextColor(ContextCompat.getColor(mActivity, R.color.md3_on_surface));
+        chip.setTextColor(Md3Theme.color(mActivity, com.google.android.material.R.attr.colorOnSurface));
         chip.setGravity(Gravity.CENTER);
         chip.setBackgroundResource(R.drawable.md3_chip_bg);
         chip.setMinWidth(dp(40));
@@ -636,7 +678,7 @@ public final class Md3Composer {
             Drawable d = ContextCompat.getDrawable(mActivity, iconRes);
             if (d != null) {
                 d = d.mutate();
-                d.setTint(ContextCompat.getColor(mActivity, R.color.md3_on_surface_variant));
+                d.setTint(Md3Theme.color(mActivity, com.google.android.material.R.attr.colorOnSurfaceVariant));
                 d.setBounds(0, 0, dp(18), dp(18));
                 chip.setCompoundDrawablesRelative(d, null, null, null);
                 if (label != null && label.length() > 0) chip.setCompoundDrawablePadding(dp(6));
@@ -652,7 +694,7 @@ public final class Md3Composer {
 
     private void divider(LinearLayout row) {
         View v = new View(mActivity);
-        v.setBackgroundColor(ContextCompat.getColor(mActivity, R.color.md3_outline_variant));
+        v.setBackgroundColor(Md3Theme.color(mActivity, com.google.android.material.R.attr.colorOutlineVariant));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(1), dp(20));
         lp.setMargins(dp(6), 0, dp(6), 0);
         row.addView(v, lp);

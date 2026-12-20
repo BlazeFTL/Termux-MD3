@@ -8,7 +8,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 
-import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.view.DisplayCutoutCompat;
 import androidx.core.view.WindowInsetsCompat;
 
@@ -34,13 +34,18 @@ public final class Md3Ui {
         TerminalRenderer.sCardStroke = r.getDimension(R.dimen.md3_card_stroke);
         TerminalRenderer.sPadTop = Math.round(r.getDimension(R.dimen.md3_pad_top));
         TerminalRenderer.sLineExtra = Math.round(r.getDimension(R.dimen.md3_line_extra));
-        TerminalRenderer.sCmdFill = ContextCompat.getColor(context, R.color.md3_primary_container);
+
+        // Colors come from the active theme overlay (see Md3Theme).
+        int surface = Md3Theme.color(context, com.google.android.material.R.attr.colorSurface);
+        int primary = Md3Theme.color(context, com.google.android.material.R.attr.colorPrimary);
+        TerminalRenderer.sPageColor = surface;
+        TerminalRenderer.sCmdFill = Md3Theme.color(context, com.google.android.material.R.attr.colorPrimaryContainer);
         TerminalRenderer.sCmdStroke = 0;
-        TerminalRenderer.sOutFill = ContextCompat.getColor(context, R.color.md3_surface_lowest);
-        TerminalRenderer.sOutStroke = ContextCompat.getColor(context, R.color.md3_outline_variant);
-        TerminalRenderer.sErrStroke = ContextCompat.getColor(context, R.color.md3_error);
-        TerminalRenderer.sSelFill = ContextCompat.getColor(context, R.color.md3_selection);
-        TerminalRenderer.sSelText = ContextCompat.getColor(context, R.color.md3_on_primary_container);
+        TerminalRenderer.sOutFill = Md3Theme.color(context, com.google.android.material.R.attr.colorSurfaceContainerLowest);
+        TerminalRenderer.sOutStroke = Md3Theme.color(context, com.google.android.material.R.attr.colorOutlineVariant);
+        TerminalRenderer.sErrStroke = Md3Theme.color(context, com.google.android.material.R.attr.colorError);
+        TerminalRenderer.sSelFill = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(primary, 90), surface);
+        TerminalRenderer.sSelText = Md3Theme.color(context, com.google.android.material.R.attr.colorOnSurface);
 
         // Draw behind the camera cutout (page colour fills it); content is padded away from it in applyCutout().
         if (context instanceof Activity && Build.VERSION.SDK_INT >= 28) {

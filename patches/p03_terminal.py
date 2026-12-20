@@ -320,6 +320,7 @@ RENDER_FIELDS = '''    // ---- MD3 cards (configured by the app at startup) ----
     public static int sLineExtra = 0;
     /** True while the app's input box owns typing: the idle prompt row gets no card and no cursor. */
     public static boolean sHideIdlePrompt = false;
+    public static int sPageColor = 0xFFF8F5F2;
     public static int sCmdFill = 0xFFE2E0FF;
     public static int sCmdStroke = 0;
     public static int sOutFill = 0xFFFFFFFF;
@@ -496,7 +497,7 @@ def run():
 
     # ---- TerminalView: horizontal padding ----
     v = VIEW + "TerminalView.java"
-    sub(v, "canvas.drawColor(0XFF000000);", "canvas.drawColor(0xFFF8F5F2);")
+    sub(v, "canvas.drawColor(0XFF000000);", "canvas.drawColor(TerminalRenderer.sPageColor);")
     sub(v, "int newColumns = Math.max(4, (int) (viewWidth / mRenderer.mFontWidth));",
         "int newColumns = Math.max(4, (int) ((viewWidth - TerminalRenderer.sPadLeft - TerminalRenderer.sPadRight) / mRenderer.mFontWidth));")
     sub(v, "int newRows = Math.max(4, (viewHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);",
