@@ -84,7 +84,7 @@ python3 patches/patch.py && ./gradlew assembleRelease
 
 Upstream files are never edited by hand. Every change is applied at build time by `patches/patch.py`.
 
-The [Sync Upstream](.github/workflows/sync-upstream.yml) workflow runs every Monday. It merges `termux/termux-app`, keeps this README and these workflows, and pushes only if all patches still apply.
+The [Sync Upstream](.github/workflows/sync-upstream.yml) workflow runs every Monday. It applies new `termux/termux-app` changes, keeps this README and these workflows, and pushes only if all patches still apply. No secrets are needed.
 
 <details>
 <summary><b>Project layout and maintainer setup</b></summary>
@@ -94,10 +94,10 @@ The [Sync Upstream](.github/workflows/sync-upstream.yml) workflow runs every Mon
 | `patches/patch.py` | Runs all patch modules |
 | `patches/p01` – `p12` | Identity, theme, cards, input, app wiring, composer, settings |
 | `patches/files/` | New files copied into the source tree |
-| `tools/` | Version bump and changelog |
+| `tools/` | Version bump, changelog, last synced upstream commit |
 | `signing/` | Shared signing key |
 
-Sync needs a repository secret named `SYNC_TOKEN`: a classic token with `repo` and `workflow` scopes.
+Every build is signed with the key in `signing/`, so new APKs install over old ones.
 
 </details>
 

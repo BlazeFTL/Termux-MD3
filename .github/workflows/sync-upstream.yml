@@ -19,50 +19,52 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          # Upstream history touches .github/workflows, which the default token may not push.
-          token: ${{ secrets.SYNC_TOKEN || github.token }}
 
-      - name: Merge upstream
-        id: merge
+      # Upstream changes are applied as one new commit. Upstream history is never pushed,
+      # so no workflow file changes and the default token is enough (no secrets).
+      - name: Apply upstream changes
+        id: sync
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --no-tags https://github.com/termux/termux-app.git master
-          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+          NEW=$(git rev-parse FETCH_HEAD)
+
+          BASE=$(cat tools/upstream.txt 2> /dev/null || true)
+          if [ -z "$BASE" ]; then
+            # First run: find the upstream commit closest to this repo.
+            BASE=$(for c in $(git rev-list -n 300 "$NEW"); do
+              echo "$(git diff --name-only --diff-filter=MD "$c" HEAD -- . ':(exclude)README.md' ':(exclude).github/workflows' | wc -l) $c"
+            done | sort -s -n -k1,1 | awk 'NR==1 {print $2}')
+          fi
+          if [ "$BASE" = "$NEW" ]; then
             echo "Already up to date."
             exit 0
           fi
 
-          OURS=$(git rev-parse HEAD)
-          # Repo uploaded instead of forked: no common history, so take upstream for upstream files.
-          EXTRA=""
-          git merge-base HEAD FETCH_HEAD > /dev/null || EXTRA="--allow-unrelated-histories -X theirs"
-          git merge --no-ff --no-commit $EXTRA FETCH_HEAD || true
-          git rev-parse -q --verify MERGE_HEAD > /dev/null || { echo "::error::Merge did not start."; exit 1; }
-
-          # Ours always wins: README, and the workflow folder (deleted upstream workflows stay deleted).
-          git rm -rfq --ignore-unmatch -- README.md .github/workflows
-          git checkout "$OURS" -- README.md .github/workflows
-
-          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+          # 3-way apply BASE..NEW on top of this repo.
+          OUT=$(git merge-tree --write-tree --name-only --no-messages --merge-base="$BASE" HEAD "$NEW") || [ $? = 1 ]
+          BAD=$(tail -n +2 <<< "$OUT" | grep -vE '^(README\.md$|\.github/workflows/)' || true)
+          if [ -n "$BAD" ]; then
             echo "::error::Resolve these conflicts by hand:"
-            git diff --name-only --diff-filter=U
+            echo "$BAD"
             exit 1
           fi
-          git commit -m "chore: sync upstream $(git rev-parse --short FETCH_HEAD)"
+          git read-tree --reset -u "$(head -n 1 <<< "$OUT")"
+
+          # Ours always wins: README, and the workflow folder.
+          git rm -rfq --ignore-unmatch -- README.md .github/workflows
+          git checkout HEAD -- README.md .github/workflows
+
+          echo "$NEW" > tools/upstream.txt
+          git add tools/upstream.txt
+          git commit -qm "chore: sync upstream ${NEW:0:7}"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Check patches still apply
-        if: steps.merge.outputs.changed == 'true'
-        run: |
-          git worktree add -q /tmp/check HEAD
-          cd /tmp/check
-          python3 patches/patch.py
+        if: steps.sync.outputs.changed == 'true'
+        run: python3 patches/patch.py
 
       - name: Push
-        if: steps.merge.outputs.changed == 'true'
-        run: |
-          git push origin "HEAD:${{ github.ref_name }}" || {
-            echo "::error::Push rejected. Add a SYNC_TOKEN secret: classic token with repo + workflow scopes."
-            exit 1
-          }
+        if: steps.sync.outputs.changed == 'true'
+        run: git push origin "HEAD:${{ github.ref_name }}"
