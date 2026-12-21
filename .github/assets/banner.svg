@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6A88"/><stop offset="1" stop-color="#B5264A"/></linearGradient></defs>
+<rect width="1200" height="380" rx="36" fill="url(#g)"/>
+<g transform="translate(40 40) scale(1.45)"><path fill="#fff" fill-rule="evenodd" d="M39,32H69A12,12 0 0 1 81,44V58A12,12 0 0 1 69,70H51L37,82V70H39A12,12 0 0 1 27,58V44A12,12 0 0 1 39,32Z M36,43L39.5,39.5L50,50L39.5,60.5L36,57L43,50Z M56,55.4H67.6A2.2,2.2 0 0 1 67.6,59.8H56A2.2,2.2 0 0 1 56,55.4Z"/></g>
+<g font-family="Segoe UI,Roboto,Helvetica,Arial,sans-serif" fill="#fff"><text x="72" y="262" font-size="74" font-weight="700">Termux MD3</text>
+<text x="74" y="314" font-size="28" opacity=".92">Your terminal, as a conversation</text></g>
+<g font-family="JetBrains Mono,Consolas,Menlo,monospace" font-size="25">
+<rect x="690" y="62" width="450" height="74" rx="32" fill="#FFE2E8"/><text x="720" y="108" fill="#3F0013">$ pkg upgrade</text>
+<rect x="690" y="152" width="450" height="112" rx="32" fill="#fff"/><g fill="#231F1C"><text x="720" y="198">Reading package lists…</text><text x="720" y="236" fill="#137333">All packages up to date</text></g>
+<rect x="690" y="284" width="450" height="60" rx="30" fill="#fff"/><text x="720" y="322" fill="#7F756F">Type a command</text>
+<circle cx="1110" cy="314" r="22" fill="#D93D60"/><path d="M1110 326v-23m-10 10 10-11 10 11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+</svg>

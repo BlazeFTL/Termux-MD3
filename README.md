@@ -1,44 +1,107 @@
-# Termux MD3
+<div align="center">
 
-Light Material 3 Expressive restyle of [termux-app](https://github.com/termux/termux-app), applied on top of upstream by `patches/patch.py` (nothing in upstream is edited by hand).
+<img src=".github/assets/banner.svg" alt="Termux MD3: your terminal, as a conversation" width="100%">
 
-## Layout
+<br><br>
+
+[![Release](https://img.shields.io/github/v/release/BlazeFTL/Termux-MD3?style=for-the-badge&color=D93D60)](https://github.com/BlazeFTL/Termux-MD3/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/BlazeFTL/Termux-MD3/total?style=for-the-badge&color=6D4AE0)](https://github.com/BlazeFTL/Termux-MD3/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/BlazeFTL/Termux-MD3/build.yml?style=for-the-badge&label=build)](https://github.com/BlazeFTL/Termux-MD3/actions/workflows/build.yml)
+![Android](https://img.shields.io/badge/Android-7%2B-1B8A5A?style=for-the-badge&logo=android&logoColor=white)
+[![License](https://img.shields.io/badge/license-GPLv3-475569?style=for-the-badge)](LICENSE.md)
+
+A Material 3 redesign of [Termux](https://github.com/termux/termux-app) that feels like a chat app.<br>
+You send a command. The shell replies in its own bubble.
+
+**[Download latest APK](https://github.com/BlazeFTL/Termux-MD3/releases/latest)**
+
+</div>
+
+## Screenshots
+
+<table>
+<tr>
+<td align="center" width="33%"><img src=".github/assets/screens/terminal.png" alt="Chat-style terminal"><br><sub><b>Conversation view</b></sub></td>
+<td align="center" width="33%"><img src=".github/assets/screens/menu.png" alt="Quick actions menu"><br><sub><b>Quick actions</b></sub></td>
+<td align="center" width="33%"><img src=".github/assets/screens/sessions.png" alt="Sessions drawer"><br><sub><b>Sessions</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src=".github/assets/screens/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+<td align="center"><img src=".github/assets/screens/themes.png" alt="Theme picker"><br><sub><b>Themes</b></sub></td>
+<td></td>
+</tr>
+</table>
+
+## Features
+
+### <img src=".github/assets/icons/code.svg" width="22" align="top"> Chat-like terminal
+
+- Commands and output appear as separate cards. Failed commands get a red border.
+- Type or paste freely in the input box, edit, then send.
+- Long-press a card to edit, run again, select the block, or share.
+
+### <img src=".github/assets/icons/keyboard.svg" width="22" align="top"> Made for phone typing
+
+- Tab completion for commands, files, and folders.
+- Symbol strip, cursor keys, and one-tap snippets such as `pkg install` and `git clone`.
+- Direct input for passwords and prompts. Full-screen apps such as `vim` and `htop` get a terminal key panel.
+
+### <img src=".github/assets/icons/history.svg" width="22" align="top"> History and quick actions
+
+- Searchable command history with copy, edit, and run.
+- Copy or share the last output, rerun the last command, or clear the screen.
+
+### <img src=".github/assets/icons/folder.svg" width="22" align="top"> Files and setup
+
+- Pick a file or folder and its path goes into the input box.
+- First-run sheet for storage, notifications, and background permissions.
+
+### <img src=".github/assets/icons/palette.svg" width="22" align="top"> Ten themes
+
+The whole app, including terminal colors, follows your theme.
+
+<img src=".github/assets/themes.svg" alt="Rose, Ocean, Emerald, Violet, Amber, Teal, Slate, Midnight, Ember and AMOLED" width="100%">
+
+## <img src=".github/assets/icons/shield.svg" width="24" align="top"> Install
+
+1. Back up your data if you already use Termux (`termux-backup`).
+2. Uninstall the other Termux build. This app uses the same package name, `com.termux`, with a different signature. **Uninstalling deletes all Termux data.**
+3. Install the APK from [Releases](https://github.com/BlazeFTL/Termux-MD3/releases/latest). Most phones need `arm64-v8a`.
+
+Official packages and repositories work unchanged. Termux plugin apps signed with the official key (API, Widget, Boot) cannot be installed alongside it.
+
+> Cards work in Bash automatically. For Zsh, add `source $PREFIX/etc/md3/integration.zsh` to `~/.zshrc`.
+
+## <img src=".github/assets/icons/settings.svg" width="24" align="top"> Build
+
+Open **Actions → Build Termux MD3 → Run workflow** and choose release, version bump, optimization, and ABI.
+
+```sh
+python3 patches/patch.py && ./gradlew assembleRelease
+```
+
+## <img src=".github/assets/icons/replay.svg" width="24" align="top"> Staying up to date
+
+Upstream files are never edited by hand. Every change is applied at build time by `patches/patch.py`.
+
+The [Sync Upstream](.github/workflows/sync-upstream.yml) workflow runs every Monday. It merges `termux/termux-app`, keeps this README and these workflows, and pushes only if all patches still apply.
+
+<details>
+<summary><b>Project layout and maintainer setup</b></summary>
 
 | Path | Purpose |
 |---|---|
-| `patches/patch.py` | Runs every patch module in order. Idempotent. |
-| `patches/p01_identity.py` | App name, version, signing, ABI, R8 toggle, APK name |
-| `patches/p02_theme.py` | MD3 light theme, terminal palette, extra-keys style/defaults |
-| `patches/p03_terminal.py` | OSC 133 command/output cards, padding, block-aware selection |
-| `patches/p04_input.py` | Gboard / IME key and text-editing handling |
-| `patches/p05_app.py` | Activity wiring (setup sheet, history, shell integration, font) |
-| `patches/p06_build.py` | Native build ordering (bootstrap download before ndk-build) |
-| `patches/files/` | New files copied verbatim into the repo (same relative paths) |
-| `signing/termux-md3.jks` | Shared signing key (same signature on every build, no secrets) |
-| `version.txt` | Current version, bumped by the workflow |
-| `.github/workflows/build.yml` | Build / release workflow |
+| `patches/patch.py` | Runs all patch modules |
+| `patches/p01` – `p12` | Identity, theme, cards, input, app wiring, composer, settings |
+| `patches/files/` | New files copied into the source tree |
+| `tools/` | Version bump and changelog |
+| `signing/` | Shared signing key |
 
-Delete the upstream workflows in `.github/workflows/` (keep `build.yml`).
+Sync needs a repository secret named `SYNC_TOKEN`: a classic token with `repo` and `workflow` scopes.
 
-## Build
+</details>
 
-Actions > Build Termux MD3 > Run workflow. Inputs: release, bump version, optimize (R8 + shrink + PNG crush), ABI.
-The APK is attached directly (no zip) and, with release ticked, published with a generated changelog.
+## Credits
 
-Local: `MD3_VERSION_NAME=1.0.0 MD3_VERSION_CODE=10000 python3 patches/patch.py && ./gradlew assembleRelease`
-
-## Shell integration
-
-Cards need OSC 133 marks. Bash is wired automatically (`$PREFIX/etc/profile.d/99-md3-integration.sh`).
-Zsh: add `source $PREFIX/etc/md3/integration.zsh` to `~/.zshrc`. Shells without marks still work, just without cards.
-
-## Package id
-
-Stock `com.termux`, so the official bootstrap and `pkg` repositories work unchanged. Every build is signed with the committed
-key in `signing/`. Android refuses to install over a Termux signed by another key (F-Droid, GitHub, Play), so uninstall that
-one first (back up `~/` with `termux-backup` or `tar` before). Termux plugin apps signed with the official key
-(Termux:API, :Widget, :Boot...) share the `com.termux` user id and will not install next to this build.
-
-## ABIs
-
-`abi: all` builds one signed APK per ABI (arm64-v8a, armeabi-v7a, x86_64, x86) and a release attaches all of them.
+Built on [termux-app](https://github.com/termux/termux-app) by the Termux developers. Redesign by [BlazeFTL](https://github.com/BlazeFTL).
+Released under [GPLv3](LICENSE.md). JetBrains Mono is under the [OFL](patches/files/app/src/main/assets/fonts/OFL.txt).

@@ -1,0 +1,68 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # every Monday, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          # Upstream history touches .github/workflows, which the default token may not push.
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge upstream
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags https://github.com/termux/termux-app.git master
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Already up to date."
+            exit 0
+          fi
+
+          OURS=$(git rev-parse HEAD)
+          # Repo uploaded instead of forked: no common history, so take upstream for upstream files.
+          EXTRA=""
+          git merge-base HEAD FETCH_HEAD > /dev/null || EXTRA="--allow-unrelated-histories -X theirs"
+          git merge --no-ff --no-commit $EXTRA FETCH_HEAD || true
+          git rev-parse -q --verify MERGE_HEAD > /dev/null || { echo "::error::Merge did not start."; exit 1; }
+
+          # Ours always wins: README, and the workflow folder (deleted upstream workflows stay deleted).
+          git rm -rfq --ignore-unmatch -- README.md .github/workflows
+          git checkout "$OURS" -- README.md .github/workflows
+
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "::error::Resolve these conflicts by hand:"
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+          git commit -m "chore: sync upstream $(git rev-parse --short FETCH_HEAD)"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check patches still apply
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          git worktree add -q /tmp/check HEAD
+          cd /tmp/check
+          python3 patches/patch.py
+
+      - name: Push
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          git push origin "HEAD:${{ github.ref_name }}" || {
+            echo "::error::Push rejected. Add a SYNC_TOKEN secret: classic token with repo + workflow scopes."
+            exit 1
+          }

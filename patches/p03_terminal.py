@@ -84,6 +84,8 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
                 break;
             case 'C':
                 if (!mBlocksEnabled) break;
+                // Multi-line input: every further C carries the previous command's exit status.
+                if (mBlockMode == BLOCK_OUTPUT && !mSpacerPending && md3ExitCode(param) != 0) md3MarkOutputFailed();
                 md3CaptureCommand();
                 mAtPrompt = false;
                 mBlockMode = BLOCK_OUTPUT;
@@ -98,16 +100,10 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
                 break;
             case 'D': {
                 if (!mBlocksEnabled) break;
+                // Spacer still pending = the last command printed nothing, so it has no card to mark.
+                boolean silent = mSpacerPending;
                 mSpacerPending = false;
-                int code = 0;
-                int semi = param.indexOf(';');
-                if (semi >= 0) {
-                    try {
-                        code = Integer.parseInt(param.substring(semi + 1).trim());
-                    } catch (NumberFormatException e) {
-                        code = 0;
-                    }
-                }
+                int code = md3ExitCode(param);
                 if (mBlockMode == BLOCK_OUTPUT && mCursorCol != 0) {
                     mAboutToAutoWrap = false;
                     mCursorCol = 0;
@@ -118,7 +114,7 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
                     // Trailing blank row (after the final newline) is the gap between cards, not part of the output.
                     mScreen.setBlock(mCursorRow, BLOCK_NONE, 0);
                 }
-                if (code != 0 && mBlockMode == BLOCK_OUTPUT) md3MarkOutputFailed();
+                if (code != 0 && !silent && mBlockMode == BLOCK_OUTPUT) md3MarkOutputFailed();
                 mAtPrompt = false;
                 mBlockMode = BLOCK_NONE;
                 break;
@@ -128,14 +124,29 @@ EMU_BLOCK = r'''    // ===================== MD3 blocks: OSC 133 shell integrati
         }
     }
 
+    private static int md3ExitCode(String mark) {
+        int semi = mark.indexOf(';');
+        if (semi < 0) return 0;
+        try {
+            return Integer.parseInt(mark.substring(semi + 1).trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Marks only the card right above the cursor, not earlier cards of the same input. */
     private void md3MarkOutputFailed() {
         int min = -mScreen.getActiveTranscriptRows();
-        int n = 0;
-        for (int r = mCursorRow; r >= min && n < 20000; r--, n++) {
+        boolean marked = false;
+        for (int r = mCursorRow, n = 0; r >= min && n < 20000; r--, n++) {
             byte k = mScreen.getBlockKind(r);
             int id = mScreen.getBlockId(r);
-            if (k == BLOCK_OUTPUT && id == mBlockSeq) mScreen.setBlockFailed(r, true);
-            else if (id != mBlockSeq && k != BLOCK_NONE) break;
+            if (k == BLOCK_OUTPUT && id == mBlockSeq) {
+                mScreen.setBlockFailed(r, true);
+                marked = true;
+            } else if (marked || (id != mBlockSeq && k != BLOCK_NONE)) {
+                break;
+            }
         }
     }
 

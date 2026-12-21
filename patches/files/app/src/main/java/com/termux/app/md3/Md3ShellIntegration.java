@@ -61,7 +61,7 @@ public final class Md3ShellIntegration {
                 "esac",
                 "case $PS0 in",
                 "  *'133;C'*) ;;",
-                "  *) PS0=$'\\033]133;C\\007'\"$PS0\" ;;",
+                "  *) PS0=$'\\033]133;C;''$?'$'\\007'\"$PS0\" ;;",
                 "esac");
 
             String zsh = join(

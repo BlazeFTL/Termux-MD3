@@ -74,11 +74,11 @@ STYLES = """<?xml version="1.0" encoding="utf-8"?>
     </style>
 
     <style name="TermuxActivity.Drawer.ButtonBarStyle.Light" parent="@style/Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/md3_primary</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
     <style name="TermuxActivity.Drawer.ButtonBarStyle.Dark" parent="@style/Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/md3_primary</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
     <style name="Md3.Sheet.Title" parent="TextAppearance.Material3.TitleLarge">
@@ -213,7 +213,7 @@ def run():
     lib.write("app/src/main/res/drawable/terminal_scroll_shape.xml",
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <solid android:color="#55D93D60" />\n'
+              '    <solid android:color="?attr/colorOutline" />\n'
               '    <corners android:radius="2dp" />\n'
               '    <size android:width="4dp" />\n'
               '</shape>\n')
