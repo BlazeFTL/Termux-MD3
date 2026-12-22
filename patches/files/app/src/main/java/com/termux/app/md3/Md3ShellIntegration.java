@@ -46,6 +46,7 @@ public final class Md3ShellIntegration {
                 "# Termux MD3 shell integration for bash.",
                 "[ -n \"$MD3_INTEGRATION\" ] && return 0",
                 "MD3_INTEGRATION=1",
+                "bind 'set enable-active-region off' 2>/dev/null",
                 "__md3_precmd() {",
                 "  local ec=$?",
                 "  printf '\\033]133;D;%s\\007' \"$ec\"",

@@ -10,6 +10,34 @@ from lib import sub
 INST = "app/src/main/java/com/termux/app/TermuxInstaller.java"
 
 
+SECOND_STAGE = r'''    private static void md3RunSecondStage(Context context) {
+        File fallback = new File(TERMUX_PREFIX_DIR_PATH + "/etc/profile.d/01-termux-bootstrap-second-stage-fallback.sh");
+        if (!fallback.isFile()) return;
+        try {
+            ProcessBuilder builder = new ProcessBuilder(TERMUX_PREFIX_DIR_PATH + "/bin/bash", "-c", ". \"$1\"", "bash", fallback.getPath());
+            builder.directory(TERMUX_PREFIX_DIR);
+            builder.redirectErrorStream(true);
+            builder.environment().clear();
+            builder.environment().putAll(new TermuxShellEnvironment().getEnvironment(context, false));
+            Process process = builder.start();
+            process.getOutputStream().close();
+            boolean completed = false;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    Logger.logInfo(LOG_TAG, line);
+                    if (line.contains("second stage completed successfully")) completed = true;
+                }
+            }
+            if (process.waitFor() == 0 && completed) fallback.delete();
+        } catch (Exception e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Bootstrap second stage failed", e);
+        }
+    }
+
+'''
+
+
 def run():
     sub(INST, "            if (TermuxFileUtils.isTermuxPrefixDirectoryEmpty()) {\n",
         "            if (TermuxFileUtils.isTermuxPrefixDirectoryEmpty() || !md3PrefixHasShell()) {\n")
@@ -19,3 +47,7 @@ def run():
         "        String bin = TERMUX_PREFIX_DIR_PATH + \"/bin/\";\n"
         "        return new File(bin + \"login\").exists() || new File(bin + \"bash\").exists() || new File(bin + \"sh\").exists();\n"
         "    }\n\n")
+
+    lib.insert_after(INST, "                    Logger.logInfo(LOG_TAG, \"Bootstrap packages installed successfully.\");\n",
+        "                    md3RunSecondStage(activity);\n")
+    lib.insert_before(INST, "    public static void showBootstrapErrorDialog(", SECOND_STAGE)
