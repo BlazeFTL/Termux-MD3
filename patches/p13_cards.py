@@ -104,13 +104,19 @@ VIEW_FIELDS = '''\
     private Object mCopyKey;
     private float mCopyDownX;
     private float mCopyDownY;
+    private int mCarryVelocity = 0;
 
     private final Runnable mMd3Fling = new Runnable() {
         @Override
         public void run() {
             if (!md3CanSmoothScroll() || !mScroller.computeScrollOffset()) return;
-            md3ScrollToPx(mScroller.getCurrY());
-            if (!mScroller.isFinished()) postOnAnimation(this);
+            final int y = mScroller.getCurrY();
+            md3ScrollToPx(y);
+            final boolean atEnd = mScroller.getFinalY() > mScroller.getStartY()
+                ? y >= 0
+                : y <= -mEmulator.getScreen().getActiveTranscriptRows() * mRenderer.mFontLineSpacing;
+            if (atEnd) mScroller.forceFinished(true);
+            else if (!mScroller.isFinished()) postOnAnimation(this);
         }
     };
 
@@ -144,10 +150,14 @@ VIEW_METHODS = '''    private boolean md3CanSmoothScroll() {
         invalidate();
     }
 
-    private void md3Fling(float velocityY) {
-        final int min = -mEmulator.getScreen().getActiveTranscriptRows() * mRenderer.mFontLineSpacing;
+    private void md3Fling(float velocityY, boolean quick) {
+        final float scale = 0.25f * (float) Math.pow(mRenderer.mFontLineSpacing, 0.576);
+        int velocity = -Math.round(velocityY * scale);
+        if (quick && (long) velocity * mCarryVelocity > 0) velocity += mCarryVelocity;
+        velocity = Math.max(-60000, Math.min(60000, velocity));
+        mCarryVelocity = 0;
         removeCallbacks(mMd3Fling);
-        mScroller.fling(0, Math.round(md3ScrollPx()), 0, -Math.round(velocityY * 1.4f), 0, 0, min, 0);
+        mScroller.fling(0, Math.round(md3ScrollPx()), 0, velocity, 0, 0, Integer.MIN_VALUE, Integer.MAX_VALUE);
         postOnAnimation(mMd3Fling);
     }
 
@@ -164,11 +174,15 @@ VIEW_METHODS = '''    private boolean md3CanSmoothScroll() {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 md3DisarmCopy();
-                mStoppedFling = !mScroller.isFinished();
-                if (mStoppedFling) {
+                mStoppedFling = false;
+                mCarryVelocity = 0;
+                if (!mScroller.isFinished()) {
+                    final float speed = mScroller.getCurrVelocity();
+                    mCarryVelocity = (int) (speed * Math.signum(mScroller.getFinalY() - mScroller.getStartY()));
+                    mStoppedFling = mRenderer != null && speed > mRenderer.mFontLineSpacing * 5;
                     mScroller.forceFinished(true);
                     removeCallbacks(mMd3Fling);
-                    return false;
+                    if (mStoppedFling) return false;
                 }
                 if (isSelectingText() || mRenderer == null || mEmulator.isAlternateBufferActive()) return false;
                 int i = mRenderer.copyButtonAt(event.getX(), event.getY());
@@ -194,7 +208,9 @@ VIEW_METHODS = '''    private boolean md3CanSmoothScroll() {
                 if (!mCopyArmed) return false;
                 String text = mCopyText;
                 md3DisarmCopy();
+                int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
                 if (isSelectingText()
+                    || Math.abs(event.getX() - mCopyDownX) > slop || Math.abs(event.getY() - mCopyDownY) > slop
                     || event.getEventTime() - event.getDownTime() >= android.view.ViewConfiguration.getLongPressTimeout())
                     return false;
                 MotionEvent cancel = MotionEvent.obtain(event);
@@ -268,7 +284,7 @@ def run():
     sub(TV, "                if (!mScroller.isFinished()) return true;\n",
             "                if (!mScroller.isFinished()) return true;\n"
             "                if (md3CanSmoothScroll()) {\n"
-            "                    md3Fling(velocityY);\n"
+            "                    md3Fling(velocityY, e2.getEventTime() - e2.getDownTime() < 300);\n"
             "                    return true;\n"
             "                }\n")
     sub(TV, "                if (mEmulator == null) return true;\n\n                if (isSelectingText()) {",
