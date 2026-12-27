@@ -25,6 +25,7 @@ MODULES = [
     "p10_themes",     # color themes (overlays, terminal colors follow the theme)
     "p11_settings",   # settings: MD3 rows, Theme row, BlazeFTL About
     "p12_menu",       # 3-dot menu: file / folder picker result
+    "p13_cards",      # copy button on every card, smooth scrolling
 ]
 
 if __name__ == "__main__":

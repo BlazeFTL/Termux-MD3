@@ -27,7 +27,9 @@ public final class Md3Ui {
         TerminalRenderer.sCardMargin = r.getDimension(R.dimen.md3_card_margin);
         int pad = Math.round(TerminalRenderer.sCardMargin + r.getDimension(R.dimen.md3_card_padding));
         TerminalRenderer.sPadLeft = pad;
-        TerminalRenderer.sPadRight = pad;
+        TerminalRenderer.sCopySize = r.getDimension(R.dimen.md3_copy_size);
+        TerminalRenderer.sPadRight = Math.round(TerminalRenderer.sCardMargin + TerminalRenderer.sCopySize
+            + r.getDimension(R.dimen.md3_copy_gutter));
         TerminalRenderer.sCardRadius = r.getDimension(R.dimen.md3_card_radius);
         TerminalRenderer.sCardGap = r.getDimension(R.dimen.md3_card_gap);
         TerminalRenderer.sCardExt = r.getDimension(R.dimen.md3_card_ext);
@@ -39,6 +41,8 @@ public final class Md3Ui {
         int surface = Md3Theme.color(context, com.google.android.material.R.attr.colorSurface);
         int primary = Md3Theme.color(context, com.google.android.material.R.attr.colorPrimary);
         TerminalRenderer.sPageColor = surface;
+        TerminalRenderer.sCopyIcon = Md3Theme.color(context, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        TerminalRenderer.sCopyTint = Md3Theme.color(context, com.google.android.material.R.attr.colorOnSurface);
         TerminalRenderer.sCmdFill = Md3Theme.color(context, com.google.android.material.R.attr.colorPrimaryContainer);
         TerminalRenderer.sCmdStroke = 0;
         TerminalRenderer.sOutFill = Md3Theme.color(context, com.google.android.material.R.attr.colorSurfaceContainerLowest);

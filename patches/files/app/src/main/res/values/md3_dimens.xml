@@ -8,4 +8,6 @@
     <dimen name="md3_card_stroke">1dp</dimen>
     <dimen name="md3_pad_top">12dp</dimen>
     <dimen name="md3_line_extra">4dp</dimen>
+    <dimen name="md3_copy_size">24dp</dimen>
+    <dimen name="md3_copy_gutter">5dp</dimen>
 </resources>
